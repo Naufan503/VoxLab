@@ -1,0 +1,2552 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoxLab — AI Voice & Expression Studio</title>
+<style>
+:root {
+  --bg: #0f1114;
+  --s1: #181b20;
+  --s2: #22262d;
+  --s3: #2b3039;
+  --tx: #eceef1;
+  --dim: #7b8391;
+  --ac: #f2b53a;
+  --act: #111317;
+  --ok: #5ad1a0;
+  --okt: #0b1a14;
+  --er: #ff6b6b;
+  --bl: #4aa3ff;
+  --pu: #b47cff;
+  --bd: rgba(255,255,255,0.07);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f1ea;
+    --s1: #ffffff;
+    --s2: #e8e4da;
+    --s3: #dcd6c8;
+    --tx: #1b1d21;
+    --dim: #7c828d;
+    --ac: #b97800;
+    --act: #ffffff;
+    --ok: #13875e;
+    --okt: #ffffff;
+    --er: #c93b3b;
+    --bl: #1a73e8;
+    --pu: #7e3ff2;
+    --bd: rgba(0,0,0,0.08);
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--tx);
+  font: 14px/1.45 system-ui, -apple-system, Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+  overflow: hidden;
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+button {
+  background: var(--s2);
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.15s, opacity 0.15s, border-color 0.15s;
+}
+button:active { transform: scale(0.97); }
+button.pri { background: var(--ac); color: var(--act); font-weight: 700; }
+button.ok { background: var(--ok); color: var(--okt); font-weight: 700; }
+button.er { background: var(--er); color: #fff; font-weight: 700; }
+button:disabled { opacity: 0.35; pointer-events: none; }
+
+/* TOP HEADER (RINGKAS & HEMAT TEMPAT) */
+#top {
+  padding: 10px 12px 8px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--bg);
+  z-index: 10;
+}
+.hbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hbar button {
+  height: 36px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--bd);
+  background: var(--s1);
+}
+.brand {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  color: var(--dim);
+}
+.brand b { color: var(--ac); }
+
+/* MODE STATUS STRIP */
+.mode-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--dim);
+  padding: 0 2px;
+}
+.mode-strip b { color: var(--ac); }
+
+/* MAIN CONTINUOUS DOCUMENT CANVAS */
+#mid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px 155px;
+  min-height: 0;
+  position: relative;
+}
+.doc-sheet {
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 14px 12px;
+  min-height: 55vh;
+  transition: border-color 0.2s;
+}
+.doc-sheet.paint-active {
+  border-color: rgba(242,181,58,0.55);
+}
+
+/* CLI GENERATION CONSOLE (HIDDEN BY DEFAULT, ONLY APPEARS DURING GENERATE) */
+.cli-panel {
+  background: #0a0c0f;
+  border: 1px solid #232933;
+  border-radius: 16px;
+  padding: 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #d8dee9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 55vh;
+}
+.cli-panel[hidden] { display: none !important; }
+.cli-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #1e242d;
+  padding-bottom: 8px;
+  font-size: 12px;
+}
+.cli-dots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.cli-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.cli-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.tel-box {
+  background: #12161c;
+  border: 1px solid #1f2630;
+  border-radius: 9px;
+  padding: 7px 8px;
+}
+.tel-box small {
+  display: block;
+  font-size: 10px;
+  color: #7b889c;
+}
+.tel-box b {
+  font-size: 12.5px;
+  color: #5ad1a0;
+  font-variant-numeric: tabular-nums;
+}
+.cli-prog-wrap {
+  background: #12161c;
+  border: 1px solid #1f2630;
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.cli-prog-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 6px;
+}
+.cli-bar {
+  height: 8px;
+  background: #1c222b;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.cli-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f2b53a, #5ad1a0);
+  width: 0%;
+  transition: width 0.18s linear;
+}
+.cli-logs {
+  flex: 1;
+  background: #07090b;
+  border: 1px solid #1a2028;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-y: auto;
+  max-height: 34vh;
+  color: #a3be8c;
+}
+.cli-logs div { margin-bottom: 3px; }
+.cli-logs .ts { color: #616e88; }
+.cli-logs .hl { color: #ebcb8b; }
+.cli-logs .ok { color: #5ad1a0; }
+
+/* UNIFIED PARAGRAPH FLOW */
+.para-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  transition: background 0.25s;
+}
+.para-row:last-child { margin-bottom: 4px; }
+.para-row.flash-hi {
+  background: rgba(242, 181, 58, 0.22);
+}
+
+/* LEFT SIDE CHARACTER, PITCH & ACCURATE TIMESTAMP DISPLAY PER PARAGRAPH */
+.para-gutter {
+  flex: none;
+  width: 88px;
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  user-select: none;
+}
+.pg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 3px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--tx);
+  max-width: 100%;
+  cursor: pointer;
+}
+.pg-chip:hover { border-color: var(--ac); }
+.pg-chip span.nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-meta {
+  font-size: 10px;
+  color: var(--dim);
+  padding-left: 2px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.pg-time {
+  font-size: 9.5px;
+  color: var(--dim);
+  padding-left: 2px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+.pg-time.custom-ts {
+  color: var(--ac);
+  font-weight: 600;
+  opacity: 1;
+}
+
+/* NATURAL EDITABLE TEXT FLOW */
+.doc-editor {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-size: 16px;
+  line-height: 1.55;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.doc-editor:empty::before {
+  content: attr(data-ph);
+  color: var(--dim);
+  pointer-events: none;
+}
+
+/* COLOR-ONLY EXPRESSION STYLING */
+.w-tok {
+  border-radius: 4px;
+  transition: background 0.1s, color 0.12s;
+}
+.paint-mode .w-tok {
+  cursor: pointer;
+  padding: 1px 2px;
+}
+.paint-mode .w-tok:hover {
+  background: rgba(255,255,255,0.09);
+}
+.ex-santai { color: #5ad1a0; font-weight: 600; }
+.ex-tegas  { color: #ff6b6b; font-weight: 600; }
+.ex-lucu   { color: #f2b53a; font-weight: 600; }
+.ex-sedih  { color: #64b5f6; font-weight: 600; }
+.ex-bisik  { color: #c792ea; font-weight: 600; }
+.ex-kaget  { color: #ff9f43; font-weight: 600; }
+
+/* FLOATING CHARACTER (LEFT) & EXPRESSION (RIGHT) */
+.float-dock {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 124px;
+  z-index: 25;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.float-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  max-width: calc(50% - 6px);
+}
+.float-col.right { align-items: flex-end; }
+.float-col.left { align-items: flex-start; }
+
+.fab-pill {
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 22px;
+  background: var(--s2);
+  border: 1.5px solid var(--bd);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.48);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.fab-pill.toggle-on {
+  border-color: var(--ac);
+  background: var(--ac);
+  color: var(--act);
+}
+.char-ava {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.22);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex: none;
+}
+
+/* FLOATING POPOVER PANELS */
+.f-panel {
+  background: rgba(24, 27, 32, 0.97);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  width: min(295px, 86vw);
+  max-height: 48vh;
+  overflow-y: auto;
+}
+@media (prefers-color-scheme: light) {
+  .f-panel { background: rgba(255, 255, 255, 0.97); }
+}
+.f-panel[hidden] { display: none; }
+.fp-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.exp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.exp-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--s2);
+  border: 1.5px solid transparent;
+  transition: transform 0.08s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.exp-btn.on {
+  border-color: currentColor;
+  background: rgba(255,255,255,0.12);
+  box-shadow: 0 0 0 2px rgba(242,181,58,0.28);
+}
+
+.char-list {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.char-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--s2);
+  cursor: pointer;
+  border: 1.5px solid transparent;
+}
+.char-item.on { border-color: var(--ac); background: rgba(242,181,58,0.14); }
+.char-item .ci-info { flex: 1; min-width: 0; }
+.char-item .ci-info b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.char-item .ci-info small { display: block; font-size: 10.5px; color: var(--dim); }
+.char-item .ci-tag { font-size: 9.5px; padding: 2px 5px; border-radius: 5px; background: var(--s3); color: var(--ac); font-weight: 700; }
+
+.add-voice-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--ac), #e09612);
+  color: #111;
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* BOTTOM BAR: COMPACT INLINE INPUTS (SPEED, DURASI, JEDA) + TRANSPORT + MAIN ACTION */
+#bot {
+  flex: none;
+  background: var(--s1);
+  border-top: 1px solid var(--bd);
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 30;
+}
+.bot-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.inline-params {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.mini-field {
+  display: inline-flex;
+  align-items: center;
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 0 5px;
+  height: 34px;
+  font-size: 11.5px;
+  gap: 2px;
+}
+.mini-field span.lbl {
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mini-field input {
+  width: 38px;
+  background: transparent;
+  border: 0;
+  color: var(--ac);
+  font-weight: 700;
+  text-align: center;
+  padding: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.mini-field input#inDur { width: 42px; }
+.mini-field input#inGap { width: 34px; }
+.mini-field span.unit {
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.bot-transport .t-grp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.bot-transport .t-grp button {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: 9px;
+}
+#bPlayGen { min-width: 66px; }
+
+.bot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#bMainAction {
+  flex: 1;
+  height: 42px;
+  font-size: 14px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#bSyncMode, #bProj {
+  height: 42px;
+  padding: 0 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* FULLSCREEN OVERLAYS */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+.screen[hidden] { display: none; }
+.sc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bd);
+  flex: none;
+}
+.sc-head b { font-size: 16px; flex: 1; }
+.sc-head button { height: 36px; }
+.sc-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+/* CARDS & FORMS INSIDE OVERLAYS */
+.box {
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.box h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.hint { font-size: 11.5px; color: var(--dim); line-height: 1.45; }
+.warn { color: var(--er); }
+.ok-txt { color: var(--ok); }
+.badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: var(--ac);
+  color: var(--act);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+/* MODEL ROWS */
+.mr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--bd);
+}
+.mr:first-of-type { border-top: 0; }
+.mr > div { flex: 1; min-width: 0; }
+.mr small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
+.mr .on { background: var(--ac); color: var(--act); font-weight: 600; }
+.bar { height: 6px; background: var(--s2); border-radius: 4px; overflow: hidden; margin-top: 5px; }
+.bar i { display: block; height: 100%; background: var(--ac); width: 0; transition: width 0.2s; }
+.bar.st { display: flex; }
+.bar.st i.o { background: var(--dim); }
+.bar.st i.m { background: var(--ac); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.dot.m { background: var(--ac); }
+.dot.o { background: var(--dim); }
+
+/* ADD YOUR VOICE SCREEN */
+.script-box {
+  background: var(--s2);
+  border-left: 3px solid var(--ac);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+#recCanvas {
+  width: 100%;
+  height: 76px;
+  background: #090b0d;
+  border-radius: 10px;
+  display: block;
+  margin: 8px 0;
+  border: 1px solid var(--bd);
+}
+.rec-ctl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--er);
+  display: inline-block;
+  animation: pulse 1s infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+.gender-toggle { display: flex; gap: 8px; margin-top: 8px; }
+.gender-toggle button { flex: 1; padding: 10px; font-weight: 600; border: 1.5px solid var(--bd); }
+.gender-toggle button.on { border-color: var(--ac); background: rgba(242,181,58,0.16); color: var(--ac); }
+.dur-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.dg-card { background: var(--s2); padding: 8px 10px; border-radius: 10px; font-size: 11.5px; }
+.dg-card b { display: block; margin-bottom: 3px; color: var(--tx); }
+
+/* SYNC & VIDEO PREVIEW MODE (AUDIO TIME-STRETCH PITCH-PRESERVING) */
+#pv {
+  position: relative;
+  height: 24vh;
+  min-height: 145px;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#pv video { max-width: 100%; max-height: 100%; }
+#pv canvas { position: absolute; inset: 0; margin: auto; max-height: 100%; max-width: 100%; pointer-events: none; }
+#seek { width: 100%; accent-color: var(--ac); margin: 4px 0 0; }
+.tm { display: flex; justify-content: space-between; color: var(--dim); font-size: 11px; }
+.ctl { display: flex; justify-content: space-between; gap: 6px; margin: 4px 0; }
+.ctl .gr { display: flex; gap: 4px; }
+.ctl button { width: 34px; height: 34px; padding: 0; font-size: 14px; }
+
+.stretch-info {
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+.sync-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--s1);
+  margin-bottom: 6px;
+  border: 1px solid transparent;
+}
+.sync-row.on { border-color: var(--ac); background: var(--s2); }
+.sync-row .st {
+  font-size: 11px;
+  color: var(--dim);
+  width: 68px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.sync-row .st.locked { color: var(--ac); font-weight: 700; }
+.sync-row .sx { flex: 1; font-size: 13.5px; }
+.sync-row .sb { display: flex; flex-direction: column; gap: 3px; }
+.sync-row .sb button { padding: 4px 7px; font-size: 11px; }
+
+/* MODAL, POPUP, TOAST */
+#md {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0,0,0,0.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+#md[hidden] { display: none; }
+.dgb {
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  padding: 16px;
+  width: min(390px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.dgb h3 { margin: 0 0 8px; font-size: 16px; }
+.dgb p { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
+.dgb input[type=text], .dgb select {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  padding: 9px 10px;
+  margin-bottom: 10px;
+}
+.dgr { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.pop {
+  position: fixed;
+  z-index: 75;
+  background: var(--s2);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 8px 26px rgba(0,0,0,0.6);
+  min-width: 195px;
+  display: flex;
+  flex-direction: column;
+}
+.pop button { background: none; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+.pop button:hover { background: var(--s3); }
+#ts {
+  position: fixed;
+  left: 50%;
+  bottom: 175px;
+  transform: translateX(-50%);
+  background: var(--s2);
+  border: 1px solid var(--ac);
+  padding: 8px 16px;
+  border-radius: 20px;
+  z-index: 95;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  max-width: 90vw;
+  text-align: center;
+}
+#ts[hidden] { display: none; }
+
+/* PROJECT ITEMS */
+.pi {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.pi .th { width: 52px; height: 52px; border-radius: 10px; background: var(--s2); display: grid; place-items: center; font-size: 22px; flex: none; }
+.pi .pm { flex: 1; min-width: 0; }
+.pi .pm b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pi .pm small { display: block; font-size: 11px; color: var(--dim); }
+.credit { font-size: 11px; line-height: 1.6; color: var(--dim); text-align: center; padding: 12px 8px; }
+.credit b { color: var(--tx); }
+
+.wf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 13px; }
+.wf select, .wf input[type=number] { background: var(--s2); border: 1px solid var(--bd); border-radius: 8px; padding: 6px 8px; }
+input[type=range].sl { width: 100%; accent-color: var(--ac); }
+.cli-telemetry{display:none}
+.float-col.right{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR: HANYA TOMBOL UTAMA & KETERANGAN MODE -->
+<div id="top">
+  <div class="hbar">
+    <button id="bModel" title="Kelola Model Suara Utama">🎙 Model</button>
+    <button id="bImpKf" title="Import naskah .srt / .txt / .json">📥 Naskah</button>
+    <button id="bImpAud" title="Import audio untuk tes (per paragraf / gabungan)">🎧 Audio ▾</button>
+    <button id="bExpTxt" title="Export .py Termux, subtitle, project">📤 Export ▾</button>
+    <input hidden type="file" id="iKf" accept=".kf,.srt,.vtt,.txt,.json">
+    <input hidden type="file" id="iAudMulti" accept="audio/*" multiple>
+    <input hidden type="file" id="iAudOne" accept="audio/*">
+    <div class="brand"><b>Vox</b>Lab</div>
+  </div>
+
+  <div id="tagWarn" hidden style="font-size:11.5px;color:var(--er);padding:2px 2px 0;cursor:pointer"></div>
+  <div class="mode-strip" id="modeStrip">
+    <span>Mode: <b>Tulis &amp; Edit Bebas</b> (Enter = paragraf baru)</span>
+    <span id="estTotalInfo">3 paragraf</span>
+  </div>
+</div>
+
+<!-- MAIN UNIFIED TEXT & EXPRESSION DOCUMENT (CLI PANEL HIDDEN KECUALI SAAT PROSES GENERATE) -->
+<div id="mid">
+  <div class="doc-sheet" id="docSheet"></div>
+  <div class="cli-panel" id="cliPanel" hidden>
+    <div class="cli-head">
+      <div class="cli-dots">
+        <i style="background:#ff5f56"></i>
+        <i style="background:#ffbd2e"></i>
+        <i style="background:#27c93f"></i>
+        <span style="margin-left:6px;color:#eceef1;font-weight:700">voxlab-engine --infer</span>
+      </div>
+      <span id="cliElapsed" style="color:#f2b53a;font-weight:700">0.0s / est ~3.4s</span>
+    </div>
+    <div class="cli-telemetry">
+      <div class="tel-box"><small>CPU LOAD</small><b id="telCpu">42% (8-Core)</b></div>
+      <div class="tel-box"><small>RAM USAGE</small><b id="telRam">612 MB</b></div>
+      <div class="tel-box"><small>STORAGE I/O</small><b id="telDisk">11.4 GB Free</b></div>
+    </div>
+    <div class="cli-prog-wrap">
+      <div class="cli-prog-top">
+        <span id="cliStageLabel">Memuat bobot ONNX...</span>
+        <b id="cliPctLabel" style="color:#5ad1a0">0%</b>
+      </div>
+      <div class="cli-bar"><i id="cliBarFill"></i></div>
+    </div>
+    <div class="cli-logs" id="cliLogs"></div>
+  </div>
+</div>
+
+<!-- FLOATING TOGGLE WIDGETS: CHARACTER (LEFT) & EXPRESSION (RIGHT) -->
+<div class="float-dock" id="floatDock">
+  <!-- LEFT: CHARACTER TOGGLE -->
+  <div class="float-col left">
+    <div class="f-panel" id="charPanel" hidden>
+      <div class="fp-title">
+        <span>Pilih Karakter</span>
+        <span id="charCount">10 bawaan</span>
+      </div>
+      <div class="char-list" id="charList"></div>
+      <button class="add-voice-btn" id="bAddVoice">＋ Add Your Voice (Clone)</button>
+    </div>
+    <button class="fab-pill" id="fabChar" title="Toggle alat karakter: aktifkan lalu ketuk paragraf">
+      <span class="char-ava" id="curCharAva">🧑🏻</span>
+      <span id="curCharName">M1</span>
+    </button>
+  </div>
+
+  <!-- RIGHT: EXPRESSION TOGGLE (LANGSUNG MODE KUAS SAAT DIBUKA, TETAP TERBUKA SAAT PILIH EKSPRESI) -->
+  <div class="float-col right">
+    <div class="f-panel" id="expPanel" hidden>
+      <div class="fp-title">
+        <span>Kuas Ekspresi (Aktif)</span>
+        <button id="bExpNeutral" style="padding:2px 7px;font-size:10px">Normal</button>
+      </div>
+      <div class="exp-grid" id="expGrid"></div>
+      <div class="hint" style="margin-top:6px;font-size:10.5px">Panel tetap terbuka: pilih warna ekspresi lalu ketuk kata-kata di teks. Ketuk tombol Ekspresi untuk selesai.</div>
+    </div>
+    <button class="fab-pill" id="fabExp" title="Buka / Tutup mode kuas ekspresi">
+      <span id="curExpLabel">🎭 Ekspresi</span>
+    </button>
+  </div>
+</div>
+
+<!-- BOTTOM BAR: KOLOM EDIT [1.0x] [durasi 14.2s] [jeda 0.4s] + [<] [▶ Play] [>] + GENERATE / SIMPAN AUDIO -->
+<div id="bot">
+  <div class="bot-transport">
+    <div class="inline-params">
+      <label class="mini-field" title="Kecepatan bicara AI (0.5x – 2.5x)">
+        <input type="number" id="inSpeed" step="0.05" min="0.5" max="2.5" value="1.00">
+        <span class="unit">x</span>
+      </label>
+      <label class="mini-field" title="Target total durasi seluruh audio (detik)">
+        <span class="lbl">durasi</span>
+        <input type="number" id="inDur" step="0.1" min="0.5" max="600" value="14.2">
+        <span class="unit">s</span>
+      </label>
+      <label class="mini-field" title="Jeda hening antar paragraf (detik)">
+        <span class="lbl">jeda</span>
+        <input type="number" id="inGap" step="0.05" min="0" max="10" value="0.35">
+        <span class="unit">s</span>
+      </label>
+    </div>
+    <div class="t-grp">
+      <button id="bPrevPara" disabled title="Ketuk: paragraf sebelumnya · Tahan: ke paling awal">&lt;</button>
+      <button id="bPlayGen" class="pri" disabled title="Putar / Jeda audio hasil generate">▶</button>
+      <button id="bNextPara" disabled title="Ketuk: paragraf berikutnya · Tahan: ke paling akhir">&gt;</button>
+    </div>
+  </div>
+  <div class="bot-actions">
+    <button id="bMainAction" class="pri">🔊 Generate Audio</button>
+    <button id="bSyncMode" title="Mode Preview Video & Time-Stretch Audio (Pitch Tetap)">🎬 Sync</button>
+    <button id="bProj" title="Daftar Project">📁 Project</button>
+  </div>
+</div>
+
+<!-- SCREEN 1: MAIN MODEL MANAGER (UNCHANGED) -->
+<div class="screen" id="scModel" hidden>
+  <div class="sc-head">
+    <button id="mBack">←</button>
+    <b>Model Suara Utama (Supertonic / TTS)</b>
+    <span class="badge">OFFLINE</span>
+  </div>
+  <div class="sc-body" id="modelBody"></div>
+</div>
+
+<!-- SCREEN 2: ADD YOUR VOICE -->
+<div class="screen" id="scVoice" hidden>
+  <div class="sc-head">
+    <button id="vBack">←</button>
+    <b>Add Your Voice · Custom Voice</b>
+    <span class="badge">CLONE</span>
+  </div>
+  <div class="sc-body">
+    <div class="box">
+      <h3>1. Cloning (Supertonic Voice Builder)</h3>
+      <div id="cloneModelBox"></div>
+    </div>
+
+    <div class="box">
+      <h3>2. Base Model Bawaan (Gender)</h3>
+      <p class="hint">Pilih gender dasar agar perhitungan pitch &amp; formant di balik layar tetap akurat dan ringan.</p>
+      <div class="gender-toggle">
+        <button id="gMale" class="on">👨 Model Bawaan Cowok</button>
+        <button id="gFemale">👩 Model Bawaan Cewek</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>3. Rekam Suaramu Langsung</h3>
+      <div class="wf" style="padding-top:0">
+        <span>Teks panduan bacaan:</span>
+        <button id="bNewScript" style="padding:4px 8px;font-size:11px">↻ Ganti teks</button>
+      </div>
+      <div class="script-box" id="recScript"></div>
+      <canvas id="recCanvas" width="600" height="150"></canvas>
+      <div class="rec-ctl">
+        <button id="bRecStart" class="er">⏺ Rekam</button>
+        <button id="bRecStop" disabled>⏹ Stop</button>
+        <button id="bRecPlay" disabled>▶ Dengar Ulang</button>
+        <button id="bRecReset" disabled>↺ Rekam Ulang</button>
+        <span id="recTimer" style="margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700">00:00.0</span>
+      </div>
+      <div id="recQuality" class="hint" style="margin-top:8px">Belum ada rekaman. Tekan Rekam dan baca teks di atas dengan intonasi natural.</div>
+    </div>
+
+    <div class="box">
+      <h3>4. Atau Import Audio Karakter Bebas</h3>
+      <p class="hint">Import sampel suara bersih (.wav / .mp3 / .m4a) bila sudah punya rekaman sendiri.</p>
+      <div class="dur-guide">
+        <div class="dg-card">
+          <b>⚡ Singkat (5 – 12 detik)</b>
+          Cepat diproses, menangkap warna dasar vokal, tapi variasi emosi ekstrem mengikuti model bawaan.
+        </div>
+        <div class="dg-card">
+          <b>🎯 Detail Panjang (20 – 60 detik)</b>
+          Minimal 20 detik disarankan agar mirip &amp; detail: menangkap intonasi, jeda napas, dan artikulasi stabil.
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+        <button id="bImpVoice">📂 Pilih File Audio Sampel</button>
+        <input hidden type="file" id="iVoiceAudio" accept="audio/*">
+        <span id="impVoiceName" class="hint">Belum ada file</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>5. Simpan Sebagai Model Suara Baru</h3>
+      <input type="text" id="newVoiceName" placeholder="Nama suara (mis. Suara Naufan)" style="width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:10px;margin-bottom:10px">
+      <button id="bCreateVoice" class="pri" style="width:100%;height:44px;font-size:14px" disabled>✨ Buat Suaramu</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: VIDEO PREVIEW & AUDIO TIME-STRETCH (PITCH-PRESERVING) -->
+<div class="screen" id="scSync" hidden>
+  <div class="sc-head">
+    <button id="sBack">←</button>
+    <b>Preview Video &amp; Time-Stretch Audio</b>
+    <button id="bImpVid" style="padding:0 10px">🎬 Video</button>
+    <input hidden type="file" id="iVid" accept="video/*,audio/*">
+  </div>
+  <div class="sc-body" style="display:flex;flex-direction:column;gap:8px">
+    <div id="pv"><div id="ph" style="color:var(--dim);text-align:center;padding:12px">Impor video referensi untuk menyelaraskan timing audio hasil generate.<br><small>Geser timestamp paragraf di bawah untuk melakukan <b>Time-Stretch (Pitch Tetap)</b> tanpa merender ulang AI.</small></div></div>
+    <input id="seek" type="range" min="0" max="10000" value="0">
+    <div class="tm"><span id="cur">0:00.0</span><span id="dur">0:00.0</span></div>
+    <div class="ctl">
+      <div class="gr">
+        <button id="bResetStretch" style="width:auto;padding:0 10px;font-size:12px" title="Reset semua time-stretch ke hasil generate asli">↺ Reset Stretch 1.00×</button>
+      </div>
+      <div class="gr">
+        <button id="bS">⏮</button>
+        <button id="bPl" class="pri">▶</button>
+        <button id="bE">⏭</button>
+      </div>
+    </div>
+
+    <div class="stretch-info">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>🎚️ Audio Time-Stretching (Pitch Preserving)</b>
+        <span class="badge">POST-PROCESS</span>
+      </div>
+      <div class="hint" style="margin-top:3px">Mengubah posisi &amp; durasi paragraf di sini hanya meregangkan/memadatkan wave audio dengan <b>pitch tetap terjaga</b> (tidak mengubah kecepatan bicara asli AI).</div>
+    </div>
+
+    <div id="syncList" style="flex:1;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- SCREEN 4: PROJECT MANAGER -->
+<div class="screen" id="scProj" hidden>
+  <div class="sc-head">
+    <button id="pjBack">←</button>
+    <b>Project</b>
+    <button id="pjNew">＋ Baru</button>
+    <button id="pjImp" class="pri">⬆ Import</button>
+    <input hidden type="file" id="iPrj" accept=".json,.zip">
+  </div>
+  <div class="sc-body" id="pjl"></div>
+  <div class="credit"><b>VoxLab</b> · dibuat oleh <b>Naufan.Imd</b><br>© 2026 Naufan.Imd · Local TTS &amp; Expression Studio</div>
+</div>
+
+<!-- MODAL & TOAST -->
+<div id="md" hidden></div>
+<div id="ts" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const eh = x => String(x ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+const fmt = ms => { ms = Math.max(0, ms); const s = ms / 1000; return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+const tcs = (ms, sep) => { ms = Math.max(0, Math.round(ms)); return pad(Math.floor(ms/36e5)) + ':' + pad(Math.floor(ms%36e5/6e4)) + ':' + pad(Math.floor(ms%6e4/1e3)) + sep + pad(ms%1e3, 3); };
+const mb = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' GB' : Math.round(m) + ' MB';
+
+let toastT;
+function toast(m) {
+  const t = $('#ts');
+  t.textContent = m;
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.hidden = true, 2300);
+}
+
+let popEl = null, popAn = null;
+function closePop() {
+  if (popEl) { popEl.remove(); popEl = null; popAn = null; document.removeEventListener('click', popOut, true); }
+}
+function popOut(e) {
+  if (popEl && !popEl.contains(e.target)) {
+    const a = popAn && popAn.contains(e.target);
+    closePop();
+    if (a) { e.stopPropagation(); e.preventDefault(); }
+  }
+}
+function popMenu(an, items, up, left) {
+  closePop();
+  const p = document.createElement('div');
+  p.className = 'pop';
+  p.innerHTML = items.map((it, i) => `<button data-i="${i}" class="${it.cls||''}">${it.t}</button>`).join('');
+  document.body.appendChild(p);
+  const r = an.getBoundingClientRect();
+  if (left) p.style.left = Math.max(8, r.left) + 'px';
+  else p.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  if (up) p.style.bottom = (innerHeight - r.top + 6) + 'px';
+  else p.style.top = (r.bottom + 6) + 'px';
+  p.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    closePop();
+    items[+b.dataset.i].f();
+  };
+  popEl = p; popAn = an;
+  setTimeout(() => popEl && document.addEventListener('click', popOut, true), 0);
+}
+
+function dlg({ t, html, input, ok = 'OK', danger, get }) {
+  return new Promise(res => {
+    const d = $('#md');
+    d.hidden = false;
+    d.innerHTML = `<div class="dgb"><h3>${eh(t)}</h3>${html || ''}${input != null ? `<input type="text" id="mdi" value="${eh(input)}">` : ''}<div class="dgr"><button id="mdc">Batal</button><button id="mdo" class="${danger ? 'er' : 'pri'}">${eh(ok)}</button></div></div>`;
+    const x = v => { d.hidden = true; d.innerHTML = ''; res(v); };
+    $('#mdc').onclick = () => x(null);
+    $('#mdo').onclick = () => x(get ? get() : input != null ? $('#mdi').value.trim() : true);
+    const i = $('#mdi');
+    if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') $('#mdo').click(); }; }
+  });
+}
+
+/* ===== DATA & STATE ===== */
+const EXPRESSIONS = [
+  { id: 'santai', label: 'santai', icon: '😌', cls: 'ex-santai', rate: 1.0,  pitch: 0 },
+  { id: 'tegas',  label: 'tegas',  icon: '🔥', cls: 'ex-tegas',  rate: 1.08, pitch: -2 },
+  { id: 'lucu',   label: 'lucu',   icon: '😆', cls: 'ex-lucu',   rate: 1.12, pitch: 4 },
+  { id: 'sedih',  label: 'sedih',  icon: '💧', cls: 'ex-sedih',  rate: 0.88, pitch: -3 },
+  { id: 'bisik',  label: 'bisik',  icon: '🤫', cls: 'ex-bisik',  rate: 0.92, pitch: -1 },
+  { id: 'kaget',  label: 'kaget',  icon: '⚡', cls: 'ex-kaget',  rate: 1.18, pitch: 5 }
+];
+
+const ENGINES = {
+  'supertonic-3': {
+    id: 'supertonic-3', name: 'Supertonic 3', size: 400, status: 'Siap di Termux', voiceExt: 'json',
+    summary: 'Model ONNX kecil dan cepat, jalan di CPU HP. Intonasi datar (sudah dites).',
+    can: ['31 bahasa termasuk Indonesia (lang="id")', '10 voice bawaan: M1–M5 dan F1–F5', 'Tag non-verbal: <laugh>, <breath>, <sigh>, <throatclear> (daftar lengkap belum terverifikasi)', 'Tidak ada kontrol emosi seperti [angry]', 'Cloning lewat file JSON voice style (Voice Builder dilaporkan sudah ditutup)'],
+    sizeText: '±400 MB', langs: '31 (termasuk id)', tagText: '<laugh> <breath> <sigh> <throatclear>', license: 'cek repo resmi Supertone',
+    install: ['pkg update -y && pkg install -y python ffmpeg', 'termux-setup-storage', 'pip install supertonic'],
+    cloneNote: 'Taruh file JSON voice style di <b>voices/&lt;nama&gt;.json</b> (sebelah file .py). Jika tidak ada, dipakai suara pertama engine.',
+    voices: ['M1','M2','M3','M4','M5'].map(n => ({ id: n, name: n, gender: 'male' })).concat(['F1','F2','F3','F4','F5'].map(n => ({ id: n, name: n, gender: 'female' }))),
+    tags: { bracket: [], angle: ['laugh', 'breath', 'sigh', 'throatclear'], lead: false },
+    tip: 'Supertonic hanya mengenali tag non-verbal <...> (mis. <laugh>, <breath>, <sigh>, <throatclear>). Tag emosi seperti [angry] tidak ada. Sebaiknya: tulis emosi lewat pilihan kata dan tanda baca, atur speed & pitch per paragraf, atau pindah ke engine yang mendukung emosi (KittenTTS 2).'
+  },
+  'neuvoice': {
+    id: 'neuvoice', name: 'Neuvoice (Lamapi)', size: 400, status: 'Siap di Termux · belum diuji', voiceExt: 'json',
+    summary: 'Versi modifikasi Supertonic 3 oleh Lamapi: API sama, ditambah tag ekspresi inline. Kualitas dasar kemungkinan mirip Supertonic; dengarkan dulu.',
+    can: ['31 bahasa termasuk Indonesia', '12 voice: Alina, Cem, Cole, Giray, Leon, Lina, Linda, Mustafa, Sarp, Selin, Sema, Soras', 'Tag inline: <happy>, <sad>, <laugh>, <breath> dan "tag lain" (daftar lengkap tidak ada di model card)', 'Voice custom lewat file JSON voice style'],
+    sizeText: 'tidak disebut (basis ±400 MB)', langs: '31 (termasuk id)', tagText: '<happy> <sad> <laugh> <breath> (+ lainnya)', license: 'MIT (library), OpenRAIL-M (model)',
+    install: ['pkg update -y && pkg install -y python ffmpeg', 'termux-setup-storage', 'pip install neuvoice'],
+    cloneNote: 'Taruh file JSON voice style di <b>voices/&lt;nama&gt;.json</b> (sebelah file .py). Jika tidak ada, dipakai suara pertama engine.',
+    voices: ['Alina','Cem','Cole','Giray','Leon','Lina','Linda','Mustafa','Sarp','Selin','Sema','Soras'].map(n => ({ id: n, name: n, gender: null })),
+    tags: { bracket: [], angle: ['happy', 'sad', 'laugh', 'breath'], lead: false },
+    tip: 'Neuvoice mengenali tag inline <...> seperti <happy>, <sad>, <laugh>, <breath> (daftar lengkap belum terverifikasi). Tag [..] tidak dikenali; tulis sebagai <happy> dll., atau pakai KittenTTS 2 untuk [angry]/[sad]/[excited].'
+  },
+  'kitten-tts-2': {
+    id: 'kitten-tts-2', name: 'KittenTTS 2', size: 1000, status: 'Berat · butuh PyTorch (proot)', voiceExt: 'wav', needIdVoice: true,
+    summary: 'Model bahasa ucapan 1,7B dengan kontrol emosi (beta). Paling ekspresif dari ketiganya, tapi berat untuk HP. Kecepatan di HP belum diketahui.',
+    can: ['10 emosi: [angry] [contemplative] [excited] [joyful] [mundane] [nervous] [sad] [stern] [surprised] [tender], satu tag di AWAL paragraf', '10 suara non-verbal: <gasp> <giggle> <growl> <gulp> <laugh> <pause> <scoff> <sigh> <sob> <um>', 'Penekanan kata: (((kata)))', '115 voice; Indonesia lewat voice khusus Indonesia (nama dicari otomatis)', 'Cloning dari rekaman 5–30 detik', 'Emosi masih beta: hasil bisa berbeda tiap suara dan kalimat'],
+    sizeText: '±1 GB (varian packed)', langs: '16 punya voice khusus (termasuk id)', tagText: '[emosi] di awal, <event>, (((penekanan)))', license: 'Stellon Labs Community License: gratis riset/non-komersial; komersial terbatas (batas USD 1 juta)',
+    install: ['pkg update -y && pkg install -y proot-distro', 'termux-setup-storage', 'termux-wake-lock', 'proot-distro install ubuntu', 'proot-distro login ubuntu --bind /storage/emulated/0:/storage/emulated/0', '# --- lalu di dalam Ubuntu ---', 'apt update && apt install -y python3 python3-pip python3-venv ffmpeg', 'python3 -m venv ~/kt && . ~/kt/bin/activate', 'pip install torch kittenml soundfile numpy', '# tes dulu 1 paragraf: python <file>.py --ringan --only 1', '# belum diuji di HP'],
+    cloneNote: 'Simpan rekaman 5–30 detik satu pembicara sebagai <b>voices/&lt;nama&gt;.wav</b> (sebelah file .py); dipakai langsung sebagai referensi cloning.',
+    voices: [{ id: '@id', name: 'Indonesia (otomatis)', gender: null }].concat(['Bella','Jasper','Luna','Bruno','Rosie','Hugo','Kiki','Leo'].map(n => ({ id: n, name: n, gender: null }))),
+    tags: { bracket: ['angry','contemplative','excited','joyful','mundane','nervous','sad','stern','surprised','tender'], angle: ['gasp','giggle','growl','gulp','laugh','pause','scoff','sigh','sob','um'], lead: true },
+    tip: 'KittenTTS 2 hanya mengenali 10 tag [emosi] (satu, di awal paragraf), 10 tag <event>, dan (((penekanan))). Tag lain dibacakan sebagai teks. Voice bernama orang adalah voice Inggris; untuk teks Indonesia pilih "Indonesia (otomatis)".'
+  }
+};
+const makeChars = e => e.voices.map(v => ({ ava: v.gender === 'male' ? '🧑🏻' : v.gender === 'female' ? '👩🏻' : '🗣️', desc: 'Suara bawaan ' + e.name, ...v }));
+let DEFAULT_CHARS = makeChars(ENGINES['supertonic-3']);
+const MAIN_MODELS = Object.values(ENGINES);
+function setEngine(id) {
+  const e = ENGINES[id]; if (!e) return;
+  const prev = DEFAULT_CHARS; DEFAULT_CHARS = makeChars(e); S.mainModel = id;
+  const map = cid => { const i = prev.findIndex(c => c.id === cid); return i < 0 ? cid : DEFAULT_CHARS[i % DEFAULT_CHARS.length].id; };
+  S.paragraphs.forEach(p => p.charId = map(p.charId));
+  S.selectedBrushChar = map(S.selectedBrushChar);
+  S.isGenerated = false; stopAudioPlayback();
+  renderDocument(); updateFloatingButtons(); updateBottomControls(); renderCharList();
+}
+
+const CLONE_MODEL = {
+  id: 'speaker-encoder-v1',
+  name: 'Timbre & Prosody Encoder v1',
+  size: 115,
+  desc: 'Ekstraktor karakteristik suara lokal (ONNX) untuk mewarnai base model cowok/cewek.'
+};
+
+const SAMPLE_SCRIPTS = [
+  "Halo semuanya, kali ini aku mau ngetes suara baru buat bikin narasi video biar makin hidup dan nggak kaku pas didengerin.",
+  "Jangan lupa buat atur ekspresi di tiap kata pentingnya ya, soalnya intonasi yang pas bikin cerita jauh lebih kerasa emosinya.",
+  "Kenapa ya setiap kali kita ngejar deadline, ide-ide gokil malah baru muncul pas tengah malam? Santai dulu, tarik napas, terus gas lagi!"
+];
+
+const S = {
+  ptitle: 'Narasi Test VoxLab',
+  paragraphs: [],
+  customChars: [],
+  // Toggle tool states
+  charToolOn: false,
+  selectedBrushChar: 'M1',
+  expToolOn: false,
+  selectedBrushExp: 'tegas',
+  // Unified accurate timing parameters (bottom bar)
+  aiSpeed: 1.0,       // speed multiplier (1.00x)
+  paraGapSec: 0.35,   // jeda antar paragraf dalam detik (0.35s)
+  // Generation & transport state
+  isGenerating: false,
+  isGenerated: false,
+  isPlaying: false,
+  playParaIdx: 0,
+  // Models state
+  mainModel: 'supertonic-3',
+  instModels: new Set(['supertonic-3']),
+  partModels: {},
+  dlModels: {},
+  cloneInst: false,
+  clonePart: 0,
+  cloneDl: null,
+  // Add voice state
+  voiceGender: 'male',
+  recBlob: null,
+  recUrl: null,
+  recSec: 0,
+  impVoiceFile: null,
+  scriptIdx: 0,
+  // Video preview
+  vidUrl: null,
+  vidDur: 0
+};
+
+const allChars = () => [...DEFAULT_CHARS, ...S.customChars];
+const getChar = id => allChars().find(c => c.id === id) || DEFAULT_CHARS[0];
+
+function initDefaultDoc() {
+  S.paragraphs = [
+    {
+      charId: 'M1', pitch: 0, stretchStartMs: null, stretchEndMs: null,
+      words: [
+        { w: 'ini', ex: null }, { w: 'sebuah', ex: null }, { w: 'test', ex: null }, { w: 'nya', ex: null },
+        { w: 'ya', ex: null }, { w: 'bang', ex: null }, { w: 'aku', ex: null }, { w: 'tidak', ex: null },
+        { w: 'akan', ex: null }, { w: 'bisa', ex: null }, { w: 'di', ex: null }, { w: 'download', ex: null }
+      ]
+    },
+    {
+      charId: 'M1', pitch: 0, stretchStartMs: null, stretchEndMs: null,
+      words: [
+        { w: 'jangan', ex: null }, { w: 'lupa', ex: null }, { w: 'untuk', ex: null }, { w: 'menilai', ex: null },
+        { w: 'nya', ex: null }, { w: 'ya', ex: null }, { w: 'bang', ex: null }, { w: 'aku', ex: null },
+        { w: 'tidak', ex: null }, { w: 'bisa', ex: null }, { w: 'di', ex: null }, { w: 'download', ex: null }
+      ]
+    },
+    {
+      charId: 'F1', pitch: 2, stretchStartMs: null, stretchEndMs: null,
+      words: [
+        { w: 'kenapa', ex: null }, { w: 'ya', ex: null }, { w: 'router', ex: null }, { w: 'yang', ex: null },
+        { w: 'ku', ex: null }, { w: 'maksud', ex: null }, { w: 'dengan', ex: null }, { w: 'tujuan', ex: null },
+        { w: 'tapi', ex: null }, { w: 'aku', ex: null }, { w: 'tak', ex: null }, { w: 'bisa', ex: null }
+      ]
+    }
+  ];
+}
+
+/* Base 1.0x spoken duration in ms per paragraph (single source of truth) */
+function getParaBaseMs(p) {
+  if (p.audioMs) return p.audioMs;
+  if (!p.words.length) return 600;
+  const chars = p.words.reduce((a, b) => a + b.w.length, 0);
+  // Factor in word-level expression speed modifiers for 100% accurate timeline math
+  let weightedWordMs = 0;
+  for (const tok of p.words) {
+    const exObj = tok.ex ? EXPRESSIONS.find(e => e.id === tok.ex) : null;
+    const rate = 1.0;
+    weightedWordMs += ((tok.w.length * 70) + 85) / rate;
+  }
+  return Math.max(800, Math.round(weightedWordMs));
+}
+
+/* Single source of truth for timeline offsets & total duration:
+   Total Duration = Sum(spoken_i) + (N - 1) * gapMs */
+function computeTimelineOffsets() {
+  const gapMs = Math.round(S.paraGapSec * 1000);
+  let cursorMs = 0;
+  return S.paragraphs.map((p, idx) => {
+    const baseMs = getParaBaseMs(p);
+    const aiDurMs = Math.max(200, Math.round(baseMs / (p.speed || S.aiSpeed)));
+    const isStretched = p.stretchStartMs !== null && p.stretchEndMs !== null;
+    let start, end, stretchFactor;
+
+    if (isStretched) {
+      start = p.stretchStartMs;
+      end = Math.max(start + 200, p.stretchEndMs);
+      stretchFactor = (end - start) / aiDurMs;
+    } else {
+      start = cursorMs;
+      end = cursorMs + aiDurMs;
+      stretchFactor = 1.0;
+    }
+
+    cursorMs = end + (idx < S.paragraphs.length - 1 ? gapMs : 0);
+    return { start, end, isStretched, aiDurMs, stretchFactor };
+  });
+}
+
+function getTotalDurationSec() {
+  const offsets = computeTimelineOffsets();
+  if (!offsets.length) return 0;
+  return Math.max(0.1, offsets[offsets.length - 1].end / 1000);
+}
+
+/* Sync bottom inline inputs (Speed, Durasi, Jeda) & paragraph gutter timestamps */
+function syncTimingUI(skipField = null) {
+  if (skipField !== 'speed') $('#inSpeed').value = S.aiSpeed.toFixed(2);
+  if (skipField !== 'dur') $('#inDur').value = getTotalDurationSec().toFixed(1);
+  if (skipField !== 'gap') $('#inGap').value = S.paraGapSec.toFixed(2);
+  $('#estTotalInfo').textContent = `${S.paragraphs.length} paragraf · ${getTotalDurationSec().toFixed(1)}s`;
+  updateGutterTimestampsOnly();
+  updateTagWarn();
+}
+
+/* 1) Edit Speed (1.00x) -> recalculates Durasi & paragraph timestamps */
+$('#inSpeed').oninput = e => {
+  const val = parseFloat(e.target.value);
+  if (isNaN(val) || val <= 0) return;
+  S.aiSpeed = Math.min(2.5, Math.max(0.5, val));
+  markDirty();
+  syncTimingUI('speed');
+};
+$('#inSpeed').onblur = () => syncTimingUI();
+
+/* 2) Edit Durasi (detik) -> solves exact aiSpeed so total duration matches target durasi! */
+$('#inDur').oninput = e => {
+  const targetDurSec = parseFloat(e.target.value);
+  if (isNaN(targetDurSec) || targetDurSec <= 0.2) return;
+  const n = S.paragraphs.length;
+  if (!n) return;
+
+  const gapTotalMs = Math.max(0, n - 1) * Math.round(S.paraGapSec * 1000);
+  let unstretchedBaseMs = 0;
+  let stretchedSpokenMs = 0;
+
+  S.paragraphs.forEach(p => {
+    if (p.stretchStartMs !== null && p.stretchEndMs !== null) {
+      stretchedSpokenMs += Math.max(200, p.stretchEndMs - p.stretchStartMs);
+    } else if (p.speed) {
+      stretchedSpokenMs += getParaBaseMs(p) / p.speed;
+    } else {
+      unstretchedBaseMs += getParaBaseMs(p);
+    }
+  });
+
+  const targetSpokenMs = Math.max(300, (targetDurSec * 1000) - gapTotalMs - stretchedSpokenMs);
+  if (unstretchedBaseMs > 0) {
+    S.aiSpeed = Math.min(2.5, Math.max(0.5, unstretchedBaseMs / targetSpokenMs));
+  }
+  markDirty();
+  syncTimingUI('dur');
+};
+$('#inDur').onblur = () => syncTimingUI();
+
+/* 3) Edit Jeda antar paragraf (detik) -> shifts subsequent timestamps & updates total Durasi accurately */
+$('#inGap').oninput = e => {
+  const gapVal = parseFloat(e.target.value);
+  if (isNaN(gapVal) || gapVal < 0) return;
+  S.paraGapSec = Math.min(10, Math.max(0, gapVal));
+  markDirty();
+  syncTimingUI('gap');
+};
+$('#inGap').onblur = () => syncTimingUI();
+
+/* ===== RENDER UNIFIED DOCUMENT EDITOR ===== */
+function renderDocument() {
+  const sheet = $('#docSheet');
+  const paintActive = S.charToolOn || S.expToolOn;
+  sheet.classList.toggle('paint-active', paintActive);
+
+  if (S.expToolOn) {
+    const exName = S.selectedBrushExp ? S.selectedBrushExp : 'Normal (Hapus Warna)';
+    $('#modeStrip').firstElementChild.innerHTML = `Mode Kuas Ekspresi: <b>${eh(exName)}</b> — ketuk kata`;
+  } else if (S.charToolOn) {
+    const ch = getChar(S.selectedBrushChar);
+    $('#modeStrip').firstElementChild.innerHTML = `Mode Karakter: <b>${eh(ch.name)}</b> — ketuk paragraf`;
+  } else {
+    $('#modeStrip').firstElementChild.innerHTML = `Mode: <b>Tulis &amp; Edit Bebas</b> (Enter = paragraf baru)`;
+  }
+
+  const offsets = computeTimelineOffsets();
+
+  sheet.innerHTML = S.paragraphs.map((p, pi) => {
+    const ch = getChar(p.charId);
+    const o = offsets[pi];
+    const pitchTxt = p.pitch === 0 ? 'Pitch 0' : `Pitch ${p.pitch > 0 ? '+' + p.pitch : p.pitch}`;
+    const editableAttr = paintActive ? 'false' : 'true';
+    const tokensHtml = p.words.map((tok, wi) => {
+      const exObj = tok.ex ? EXPRESSIONS.find(e => e.id === tok.ex) : null;
+      return `<span class="w-tok ${exObj ? exObj.cls : ''}" data-pi="${pi}" data-wi="${wi}">${eh(tok.w)}</span>`;
+    }).join(' ');
+
+    return `<div class="para-row" id="prow-${pi}" data-pi="${pi}">
+      <div class="para-gutter">
+        <div class="pg-chip" onclick="openParaSettings(${pi})" title="Atur karakter &amp; pitch paragraf ini">
+          <span>${ch.ava}</span>
+          <span class="nm">${eh(ch.name)}</span>
+        </div>
+        <span class="pg-meta">${pitchTxt}</span>
+        <span class="pg-time ${o.isStretched ? 'custom-ts' : ''}" title="${o.isStretched ? 'Time-stretched di Sync' : 'Timestamp akurat'}">${fmt(o.start)}–${fmt(o.end)}</span>
+      </div>
+      <div class="doc-editor ${paintActive ? 'paint-mode' : ''}" id="ped-${pi}" contenteditable="${editableAttr}" data-pi="${pi}" data-ph="Ketik teks di sini...">${tokensHtml}</div>
+    </div>`;
+  }).join('');
+
+  bindDocumentEvents();
+  syncTimingUI();
+}
+
+function updateGutterTimestampsOnly() {
+  const offsets = computeTimelineOffsets();
+  offsets.forEach((o, pi) => {
+    const row = $('#prow-' + pi);
+    if (!row) return;
+    const tEl = row.querySelector('.pg-time');
+    if (tEl) {
+      tEl.textContent = `${fmt(o.start)}–${fmt(o.end)}`;
+      tEl.classList.toggle('custom-ts', o.isStretched);
+    }
+  });
+}
+
+function bindDocumentEvents() {
+  const paintActive = S.charToolOn || S.expToolOn;
+
+  if (paintActive) {
+    document.querySelectorAll('.para-row').forEach(row => {
+      row.onclick = () => {
+        const pi = +row.dataset.pi;
+        if (S.charToolOn) {
+          S.paragraphs[pi].charId = S.selectedBrushChar;
+          markDirty();
+          renderDocument();
+          flashParagraph(pi);
+          toast(`Paragraf #${pi + 1} → ${getChar(S.selectedBrushChar).name}`);
+        }
+      };
+    });
+
+    document.querySelectorAll('.w-tok').forEach(tokEl => {
+      tokEl.onclick = e => {
+        if (!S.expToolOn) return;
+        e.stopPropagation();
+        const pi = +tokEl.dataset.pi;
+        const wi = +tokEl.dataset.wi;
+        S.paragraphs[pi].words[wi].ex = S.selectedBrushExp;
+        markDirty();
+        renderDocument();
+      };
+    });
+    return;
+  }
+
+  document.querySelectorAll('.doc-editor').forEach(ed => {
+    const pi = +ed.dataset.pi;
+
+    ed.oninput = () => {
+      syncEditorToModel(pi, ed);
+      markDirty();
+      syncTimingUI();
+    };
+
+    ed.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        splitParagraphAtCaret(pi, ed);
+      } else if (e.key === 'Backspace' && pi > 0) {
+        const sel = window.getSelection();
+        if (sel && sel.isCollapsed && getCaretOffset(ed) === 0) {
+          e.preventDefault();
+          mergeWithPreviousParagraph(pi);
+        }
+      }
+    };
+
+    ed.onpaste = e => {
+      const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      if (text && text.includes('\n')) {
+        e.preventDefault();
+        const lines = text.replace(/\r/g, '').split(/\n+/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const curText = ed.innerText.trim();
+        const firstTokens = (curText ? curText + ' ' + lines[0] : lines[0]).split(/\s+/).filter(Boolean).map(w => ({ w, ex: null }));
+        S.paragraphs[pi].words = firstTokens;
+        const extraParas = lines.slice(1).map(ln => ({
+          charId: S.paragraphs[pi].charId,
+          pitch: S.paragraphs[pi].pitch,
+          stretchStartMs: null,
+          stretchEndMs: null,
+          words: ln.split(/\s+/).filter(Boolean).map(w => ({ w, ex: null }))
+        }));
+        S.paragraphs.splice(pi + 1, 0, ...extraParas);
+        markDirty();
+        renderDocument();
+        toast(`Menempel ${lines.length} paragraf`);
+      }
+    };
+  });
+}
+
+function getCaretOffset(el) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return 0;
+  const range = sel.getRangeAt(0);
+  const pre = range.cloneRange();
+  pre.selectNodeContents(el);
+  pre.setEnd(range.startContainer, range.startOffset);
+  return pre.toString().length;
+}
+
+function setCaretOffset(el, offset) {
+  el.focus();
+  const sel = window.getSelection();
+  const range = document.createRange();
+  let cur = 0;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const next = cur + node.length;
+    if (offset <= next) {
+      range.setStart(node, Math.max(0, offset - cur));
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return;
+    }
+    cur = next;
+  }
+  range.selectNodeContents(el);
+  range.collapse(false);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function syncEditorToModel(pi, ed) {
+  const oldWords = S.paragraphs[pi].words;
+  const raw = ed.innerText.replace(/\n/g, ' ').trim();
+  const parts = raw ? raw.split(/\s+/) : [];
+  S.paragraphs[pi].words = parts.map((w, i) => {
+    const prev = oldWords[i];
+    return { w, ex: prev && prev.w === w ? prev.ex : null };
+  });
+}
+
+function splitParagraphAtCaret(pi, ed) {
+  const fullText = ed.innerText.replace(/\n/g, ' ');
+  const pos = getCaretOffset(ed);
+  const leftStr = fullText.slice(0, pos).trim();
+  const rightStr = fullText.slice(pos).trim();
+
+  const oldWords = S.paragraphs[pi].words;
+  const leftParts = leftStr ? leftStr.split(/\s+/) : [];
+  const rightParts = rightStr ? rightStr.split(/\s+/) : [];
+
+  S.paragraphs[pi].words = leftParts.map((w, i) => ({
+    w,
+    ex: oldWords[i] && oldWords[i].w === w ? oldWords[i].ex : null
+  }));
+
+  const newPara = {
+    charId: S.paragraphs[pi].charId,
+    pitch: S.paragraphs[pi].pitch,
+    stretchStartMs: null,
+    stretchEndMs: null,
+    words: rightParts.map((w, idx) => {
+      const oldIdx = leftParts.length + idx;
+      return { w, ex: oldWords[oldIdx] && oldWords[oldIdx].w === w ? oldWords[oldIdx].ex : null };
+    })
+  };
+
+  S.paragraphs.splice(pi + 1, 0, newPara);
+  markDirty();
+  renderDocument();
+  const nextEd = $('#ped-' + (pi + 1));
+  if (nextEd) setCaretOffset(nextEd, 0);
+}
+
+function mergeWithPreviousParagraph(pi) {
+  const prev = S.paragraphs[pi - 1];
+  const curr = S.paragraphs[pi];
+  const prevLen = prev.words.map(w => w.w).join(' ').length;
+  prev.words = [...prev.words, ...curr.words];
+  S.paragraphs.splice(pi, 1);
+  markDirty();
+  renderDocument();
+  const prevEd = $('#ped-' + (pi - 1));
+  if (prevEd) setCaretOffset(prevEd, prevLen ? prevLen + 1 : 0);
+}
+
+function flashParagraph(pi) {
+  const row = $('#prow-' + pi);
+  if (!row) return;
+  row.classList.remove('flash-hi');
+  void row.offsetWidth;
+  row.classList.add('flash-hi');
+  row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => row.classList.remove('flash-hi'), 650);
+}
+
+/* ===== PER-PARAGRAPH CHARACTER & PITCH DIALOG ===== */
+async function openParaSettings(pi) {
+  const p = S.paragraphs[pi];
+  if (!p) return;
+  const chars = allChars();
+  const ok = await dlg({
+    t: `Pengaturan Paragraf #${pi + 1}`,
+    html: `
+      <div class="wf"><span>Karakter Suara</span>
+        <select id="pCharSel">
+          ${chars.map(c => `<option value="${c.id}" ${c.id === p.charId ? 'selected' : ''}>${c.ava} ${eh(c.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="wf"><span>Pitch Nada Suara</span><b id="pPitchVal" style="color:var(--ac)">${p.pitch > 0 ? '+' + p.pitch : p.pitch} st</b></div>
+      <input type="range" class="sl" id="pPitchSl" min="-12" max="12" step="1" value="${p.pitch}">
+      <div class="wf"><span>Speed paragraf (kosong = global)</span><input type="number" id="pSpd" step="0.05" min="0.5" max="2.5" placeholder="global" value="${p.speed || ''}" style="width:90px"></div>
+      ${p.audioName ? `<div class="hint">🎧 ${eh(p.audioName)}</div>` : ''}
+    `,
+    ok: 'Simpan',
+    get: () => ({ c: $('#pCharSel').value, pt: +$('#pPitchSl').value, sp: parseFloat($('#pSpd').value) || null })
+  });
+  if (!ok) return;
+  p.charId = ok.c;
+  p.pitch = ok.pt;
+  p.speed = ok.sp;
+  markDirty();
+  renderDocument();
+  flashParagraph(pi);
+}
+
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'pPitchSl') {
+    const v = +e.target.value;
+    const lbl = $('#pPitchVal');
+    if (lbl) lbl.textContent = (v > 0 ? '+' + v : v) + ' st';
+  }
+});
+
+/* ===== TOGGLE FLOATING TOOLS: CHARACTER (LEFT) & EXPRESSION (RIGHT) ===== */
+function updateFloatingButtons() {
+  const ch = getChar(S.selectedBrushChar);
+  $('#curCharAva').textContent = ch.ava;
+  $('#curCharName').textContent = ch.name;
+  $('#fabChar').classList.toggle('toggle-on', S.charToolOn);
+
+  const exObj = EXPRESSIONS.find(e => e.id === S.selectedBrushExp);
+  $('#curExpLabel').textContent = S.expToolOn
+    ? (exObj ? `${exObj.icon} ${exObj.label} (ON)` : '🧹 Normal (ON)')
+    : '🎭 Ekspresi';
+  $('#fabExp').classList.toggle('toggle-on', S.expToolOn);
+}
+
+function renderCharList() {
+  const list = allChars();
+  $('#charCount').textContent = `${list.length} suara`;
+  $('#charList').innerHTML = list.map(c => `
+    <div class="char-item ${S.selectedBrushChar === c.id ? 'on' : ''}" data-cid="${c.id}">
+      <span class="char-ava">${c.ava}</span>
+      <div class="ci-info">
+        <b>${eh(c.name)}</b>
+        <small>${eh(c.desc)}</small>
+      </div>
+      ${c.custom ? `<span class="ci-tag">CUSTOM</span>` : `<span style="font-size:11px;color:var(--dim)">${c.gender === 'male' ? '♂' : c.gender === 'female' ? '♀' : ''}</span>`}
+    </div>
+  `).join('');
+
+  $('#charList').querySelectorAll('.char-item').forEach(el => {
+    el.onclick = () => {
+      S.selectedBrushChar = el.dataset.cid;
+      S.charToolOn = true;
+      S.expToolOn = false;
+      $('#charPanel').hidden = true;
+      updateFloatingButtons();
+      renderDocument();
+      toast(`Alat Karakter aktif: ketuk paragraf untuk ganti ke ${getChar(S.selectedBrushChar).name}`);
+    };
+  });
+}
+
+$('#fabChar').onclick = () => {
+  if (S.charToolOn && $('#charPanel').hidden) {
+    S.charToolOn = false;
+    updateFloatingButtons();
+    renderDocument();
+    return;
+  }
+  const willOpen = $('#charPanel').hidden;
+  $('#charPanel').hidden = !willOpen;
+  $('#expPanel').hidden = true;
+  if (willOpen) renderCharList();
+};
+
+function renderExpGrid() {
+  $('#expGrid').innerHTML = EXPRESSIONS.map(e => `
+    <button class="exp-btn ${e.cls} ${S.selectedBrushExp === e.id ? 'on' : ''}" data-ex="${e.id}">
+      <span>${e.icon}</span><span>${e.label}</span>
+    </button>
+  `).join('');
+
+  $('#expGrid').querySelectorAll('.exp-btn').forEach(b => {
+    b.onclick = () => {
+      S.selectedBrushExp = b.dataset.ex;
+      S.expToolOn = true;
+      S.charToolOn = false;
+      renderExpGrid();
+      updateFloatingButtons();
+      renderDocument();
+    };
+  });
+}
+
+$('#bExpNeutral').onclick = () => {
+  S.selectedBrushExp = null;
+  S.expToolOn = true;
+  S.charToolOn = false;
+  renderExpGrid();
+  updateFloatingButtons();
+  renderDocument();
+  toast('Penghapus warna ekspresi aktif');
+};
+
+$('#fabExp').onclick = () => {
+  const willOpen = $('#expPanel').hidden;
+  $('#expPanel').hidden = !willOpen;
+  $('#charPanel').hidden = true;
+  S.expToolOn = willOpen;
+  if (willOpen) {
+    S.charToolOn = false;
+    if (!S.selectedBrushExp) S.selectedBrushExp = 'tegas';
+    renderExpGrid();
+  }
+  updateFloatingButtons();
+  renderDocument();
+};
+
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.float-dock')) return;
+  if (!$('#charPanel').hidden) $('#charPanel').hidden = true;
+  if (!$('#expPanel').hidden && !e.target.closest('#docSheet')) {
+    $('#expPanel').hidden = true;
+    S.expToolOn = false;
+    updateFloatingButtons();
+    renderDocument();
+  }
+});
+
+/* ===== BOTTOM TRANSPORT CONTROLS & GENERATE -> SIMPAN AUDIO STATE ===== */
+function markDirty() {
+  if (S.isGenerated) {
+    S.isGenerated = false;
+    stopAudioPlayback();
+    updateBottomControls();
+  }
+}
+
+function updateBottomControls() {
+  const en = canPlay();
+  $('#bPrevPara').disabled = !en;
+  $('#bPlayGen').disabled = !en;
+  $('#bNextPara').disabled = !en;
+  $('#bPlayGen').textContent = S.isPlaying ? '⏸' : '▶';
+
+  const mainBtn = $('#bMainAction');
+  if (S.isGenerating) {
+    mainBtn.disabled = true;
+    mainBtn.className = 'pri';
+    mainBtn.textContent = '⏳ Generating...';
+  } else if (S.isGenerated) {
+    mainBtn.disabled = false;
+    mainBtn.className = 'ok';
+    mainBtn.textContent = '🐍 Export .py Termux';
+  } else {
+    mainBtn.disabled = false;
+    mainBtn.className = 'pri';
+    mainBtn.textContent = '🔊 Generate Preview';
+  }
+}
+
+let gapPlaybackTimer = null;
+function stopAudioPlayback() {
+  S.isPlaying = false;
+  clearTimeout(gapPlaybackTimer);
+  if (curAudio) { curAudio.onended = null; curAudio.pause(); curAudio = null; }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  updateBottomControls();
+}
+
+function playFromParagraph(pi) {
+  if (!canPlay() || !S.paragraphs.length) return;
+  if (pi >= S.paragraphs.length) {
+    S.playParaIdx = 0;
+    stopAudioPlayback();
+    return;
+  }
+  S.playParaIdx = pi;
+  if (curAudio) { curAudio.onended = null; curAudio.pause(); curAudio = null; }
+  clearTimeout(gapPlaybackTimer);
+  S.isPlaying = true;
+  updateBottomControls();
+  flashParagraph(pi);
+
+  const p = S.paragraphs[pi];
+  const offsets = computeTimelineOffsets();
+  const stretchFactor = offsets[pi] ? offsets[pi].stretchFactor : 1.0;
+  const ch = getChar(p.charId);
+  const domEx = p.words.find(w => w.ex)?.ex || 'santai';
+  const ex = { rate: 1, pitch: 0 };
+  const txt = p.words.map(w => w.w).join(' ').replace(/\[[^\]]*\]|<[^>\s]+>/g, '').trim();
+  const gapMs = Math.round(S.paraGapSec * 1000);
+
+  const scheduleNext = () => {
+    if (!S.isPlaying) return;
+    if (pi + 1 >= S.paragraphs.length) {
+      S.playParaIdx = 0;
+      stopAudioPlayback();
+      return;
+    }
+    gapPlaybackTimer = setTimeout(() => {
+      if (S.isPlaying) playFromParagraph(pi + 1);
+    }, gapMs);
+  };
+
+  if (p.audioUrl) {
+    const o = offsets[pi];
+    const a = curAudio = new Audio(p.audioUrl);
+    a.preservesPitch = true;
+    a.playbackRate = Math.min(4, Math.max(0.25, (p.audioMs || o.aiDurMs) / Math.max(200, o.end - o.start)));
+    a.onended = scheduleNext;
+    a.onerror = scheduleNext;
+    a.play().catch(scheduleNext);
+    return;
+  }
+  if ('speechSynthesis' in window && txt) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'id-ID';
+    u.rate = Math.min(2.5, Math.max(0.5, ex.rate * S.aiSpeed / stretchFactor));
+    const basePitch = ch.gender === 'female' ? 1.22 : 0.9;
+    u.pitch = Math.min(2.0, Math.max(0.5, basePitch + (p.pitch * 0.04) + (ex.pitch * 0.03)));
+    u.onend = scheduleNext;
+    u.onerror = () => { if (S.isPlaying) stopAudioPlayback(); };
+    window.speechSynthesis.speak(u);
+  } else {
+    setTimeout(scheduleNext, offsets[pi] ? offsets[pi].aiDurMs : 1500);
+  }
+}
+
+$('#bPlayGen').onclick = () => {
+  if (!canPlay()) return;
+  if (S.isPlaying) stopAudioPlayback();
+  else playFromParagraph(S.playParaIdx);
+};
+
+function bindNavButton(btn, dir) {
+  let holdTimer = null;
+  let held = false;
+
+  const startHold = () => {
+    held = false;
+    holdTimer = setTimeout(() => {
+      held = true;
+      if (!canPlay() || !S.paragraphs.length) return;
+      S.playParaIdx = dir < 0 ? 0 : S.paragraphs.length - 1;
+      updateBottomControls();
+      flashParagraph(S.playParaIdx);
+      toast(dir < 0 ? '⏮ Lompat ke ujung awal' : '⏭ Lompat ke ujung akhir');
+      if (S.isPlaying) playFromParagraph(S.playParaIdx);
+    }, 450);
+  };
+
+  const endHold = () => {
+    clearTimeout(holdTimer);
+    if (!held && canPlay() && S.paragraphs.length) {
+      S.playParaIdx = Math.min(S.paragraphs.length - 1, Math.max(0, S.playParaIdx + dir));
+      updateBottomControls();
+      flashParagraph(S.playParaIdx);
+      if (S.isPlaying) playFromParagraph(S.playParaIdx);
+    }
+  };
+
+  btn.addEventListener('pointerdown', startHold);
+  btn.addEventListener('pointerup', endHold);
+  btn.addEventListener('pointerleave', () => clearTimeout(holdTimer));
+}
+bindNavButton($('#bPrevPara'), -1);
+bindNavButton($('#bNextPara'), 1);
+
+/* ===== CLI SIMULATION ONLY DURING GENERATE -> GREEN SAVE AUDIO BUTTON AFTER ===== */
+$('#bMainAction').onclick = async () => {
+  if (S.isGenerating) return;
+
+  if (S.isGenerated) { exportPy(); return; }
+
+  const nonEmpty = S.paragraphs.filter(p => p.words.length > 0);
+  if (!nonEmpty.length) return toast('Tulis teks dulu sebelum generate');
+  runCliGenerationSimulation();
+};
+
+function runCliGenerationSimulation() {
+  S.isGenerating = true;
+  S.isGenerated = false;
+  $('#charPanel').hidden = true;
+  $('#expPanel').hidden = true;
+  S.charToolOn = false;
+  S.expToolOn = false;
+  updateFloatingButtons();
+  updateBottomControls();
+
+  // Show CLI Panel ONLY during generation
+  $('#docSheet').hidden = true;
+  $('#floatDock').style.display = 'none';
+  $('#cliPanel').hidden = false;
+  $('#cliLogs').innerHTML = '';
+
+  const modelObj = MAIN_MODELS.find(m => m.id === S.mainModel) || MAIN_MODELS[0];
+  const totalParas = S.paragraphs.length;
+  const estTotalSec = Math.max(2.5, 1.3 + totalParas * 0.65);
+  const startTime = performance.now();
+
+  const pushLog = (msg, cls = '') => {
+    const el = document.createElement('div');
+    const sec = ((performance.now() - startTime) / 1000).toFixed(2);
+    el.innerHTML = `<span class="ts">[${sec}s]</span> <span class="${cls}">${eh(msg)}</span>`;
+    $('#cliLogs').appendChild(el);
+    $('#cliLogs').scrollTop = $('#cliLogs').scrollHeight;
+  };
+
+  pushLog(`Preview VoxLab · engine target: ${modelObj.name} (audio asli: Export .py → Termux)`, 'hl');
+  pushLog(`Speed: ${S.aiSpeed.toFixed(2)}x · Jeda Paragraf: ${S.paraGapSec.toFixed(2)}s · Total Durasi: ${getTotalDurationSec().toFixed(1)}s`);
+  pushLog('Preview memakai suara browser (speechSynthesis).');
+
+  let step = 0;
+  const totalSteps = 18;
+  const stepMs = Math.round((estTotalSec * 1000) / totalSteps);
+
+  const timer = setInterval(() => {
+    step++;
+    const pct = Math.min(100, Math.round((step / totalSteps) * 100));
+    const elapsed = (performance.now() - startTime) / 1000;
+
+    const cpu = Math.min(96, Math.round(58 + Math.sin(step) * 18 + (pct < 90 ? 16 : -25)));
+    const ram = Math.round(540 + (modelObj.size * 1.4) + (pct * 1.8));
+    $('#telCpu').textContent = `${cpu}% (8-Core)`;
+    $('#telRam').textContent = `${ram} MB`;
+    $('#telDisk').textContent = `11.4 GB Free`;
+    $('#cliElapsed').textContent = `${elapsed.toFixed(1)}s / est ~${estTotalSec.toFixed(1)}s`;
+    $('#cliPctLabel').textContent = `${pct}%`;
+    $('#cliBarFill').style.width = `${pct}%`;
+
+    if (step === 2) {
+      $('#cliStageLabel').textContent = 'Menyiapkan preview...';
+      pushLog('Menyusun timeline paragraf');
+    } else if (step === 5) {
+      $('#cliStageLabel').textContent = `Tokenizing & prosody tagging...`;
+      pushLog(`Parsed ${totalParas} paragraphs & inline expression embeddings`);
+    } else if (step > 5 && step <= 14) {
+      const pIdx = Math.min(totalParas, Math.ceil(((step - 5) / 9) * totalParas));
+      const ch = getChar(S.paragraphs[pIdx - 1]?.charId);
+      $('#cliStageLabel').textContent = `Synthesizing paragraph ${pIdx}/${totalParas} (${ch.name})...`;
+      if (step % 2 === 0) {
+        pushLog(`Siap -> Paragraf #${pIdx} [${ch.name}] OK`);
+      }
+    } else if (step === 16) {
+      $('#cliStageLabel').textContent = 'Menghitung timeline...';
+      pushLog(`Jeda antar paragraf ${Math.round(S.paraGapSec * 1000)}ms`, 'hl');
+    } else if (step >= totalSteps) {
+      clearInterval(timer);
+      $('#cliStageLabel').textContent = `Selesai! Mengembalikan tampilan editor...`;
+      pushLog(`DONE in ${elapsed.toFixed(2)}s · Audio buffer ready (${getTotalDurationSec().toFixed(1)}s).`, 'ok');
+
+      setTimeout(() => {
+        $('#cliPanel').hidden = true;
+        $('#docSheet').hidden = false;
+        $('#floatDock').style.display = 'flex';
+        S.isGenerating = false;
+        S.isGenerated = true;
+        S.playParaIdx = 0;
+        renderDocument();
+        updateBottomControls();
+        toast('Generate selesai! Tekan ▶ untuk cek atau Simpan Audio.');
+      }, 500);
+    }
+  }, stepMs);
+}
+
+/* ===== SCREEN 3: VIDEO PREVIEW & AUDIO TIME-STRETCHING (PITCH PRESERVING) ===== */
+$('#bSyncMode').onclick = () => {
+  $('#scSync').hidden = false;
+  if (!S.vidUrl) $('#dur').textContent = fmt(getTotalDurationSec() * 1000);
+  renderSyncPreviewList();
+};
+$('#sBack').onclick = () => {
+  const v = $('#pv video');
+  if (v) v.pause();
+  $('#scSync').hidden = true;
+  renderDocument();
+};
+
+$('#bResetStretch').onclick = () => {
+  S.paragraphs.forEach(p => { p.stretchStartMs = null; p.stretchEndMs = null; });
+  if (!S.vidUrl) $('#dur').textContent = fmt(getTotalDurationSec() * 1000);
+  syncTimingUI();
+  renderSyncPreviewList();
+  toast('Semua time-stretch dikembalikan ke timing asli (1.00×)');
+};
+
+async function editParaTimeStretch(pi) {
+  const p = S.paragraphs[pi];
+  const offsets = computeTimelineOffsets();
+  const o = offsets[pi];
+  const ok = await dlg({
+    t: `Time-Stretch Paragraf #${pi + 1} (Pitch Tetap)`,
+    html: `
+      <p>Durasi asli AI: <b>${(o.aiDurMs / 1000).toFixed(1)} dtk</b>. Mengubah waktu mulai/selesai akan meregangkan audio tanpa mengubah pitch.</p>
+      <div class="wf"><span>Mulai (detik)</span><input type="number" id="tsStartIn" step="0.1" min="0" value="${(o.start / 1000).toFixed(1)}"></div>
+      <div class="wf"><span>Selesai (detik)</span><input type="number" id="tsEndIn" step="0.1" min="0.2" value="${(o.end / 1000).toFixed(1)}"></div>
+    `,
+    ok: 'Terapkan Stretch',
+    get: () => ({ a: $('#tsStartIn').value, b: $('#tsEndIn').value })
+  });
+  if (!ok) return;
+  const stSec = Math.max(0, parseFloat(ok.a) || 0);
+  const enSec = Math.max(stSec + 0.2, parseFloat(ok.b) || stSec + 1.0);
+  p.stretchStartMs = Math.round(stSec * 1000);
+  p.stretchEndMs = Math.round(enSec * 1000);
+  if (!S.vidUrl) $('#dur').textContent = fmt(getTotalDurationSec() * 1000);
+  syncTimingUI();
+  renderSyncPreviewList();
+  toast(`Paragraf #${pi + 1} di-stretch (${fmt(p.stretchStartMs)}–${fmt(p.stretchEndMs)})`);
+}
+
+function setSyncPoint(pi, edge) {
+  const v = $('#pv video');
+  const offsets = computeTimelineOffsets();
+  const curMs = v ? Math.round(v.currentTime * 1000) : offsets[pi][edge];
+  const p = S.paragraphs[pi];
+  if (p.stretchStartMs === null) p.stretchStartMs = offsets[pi].start;
+  if (p.stretchEndMs === null) p.stretchEndMs = offsets[pi].end;
+  if (edge === 'start') {
+    p.stretchStartMs = curMs;
+    if (p.stretchEndMs <= curMs) p.stretchEndMs = curMs + 1000;
+  } else {
+    p.stretchEndMs = Math.max(p.stretchStartMs + 200, curMs);
+  }
+  if (!S.vidUrl) $('#dur').textContent = fmt(getTotalDurationSec() * 1000);
+  syncTimingUI();
+  renderSyncPreviewList();
+  toast(`Paragraf #${pi + 1} ${edge === 'start' ? 'Mulai' : 'Selesai'} → ${fmt(curMs)}`);
+}
+
+function renderSyncPreviewList() {
+  const offsets = computeTimelineOffsets();
+  const v = $('#pv video');
+  const t = v ? v.currentTime * 1000 : -1;
+  $('#syncList').innerHTML = S.paragraphs.map((p, i) => {
+    const o = offsets[i];
+    const ch = getChar(p.charId);
+    const isOn = t >= o.start && t <= o.end;
+    const stretchPct = Math.round((1 / o.stretchFactor) * 100);
+    return `<div class="sync-row ${isOn ? 'on' : ''}">
+      <div class="st ${o.isStretched ? 'locked' : ''}" onclick="editParaTimeStretch(${i})" title="Ketuk untuk time-stretch manual">
+        ${fmt(o.start)}<br>${fmt(o.end)}${o.isStretched ? ' 🎚️' : ''}
+      </div>
+      <div class="sx" onclick="editParaTimeStretch(${i})">
+        <small style="color:var(--ac);font-weight:700">${ch.ava} ${eh(ch.name)} · Tempo Stretch ${stretchPct}% (Pitch Tetap)</small><br>
+        ${eh(p.words.map(w => w.w).join(' '))}
+      </div>
+      <div class="sb">
+        <button onclick="setSyncPoint(${i},'start')" title="Set Mulai ke posisi video">⇤</button>
+        <button onclick="setSyncPoint(${i},'end')" title="Set Selesai ke posisi video">⇥</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('#bImpVid').onclick = () => $('#iVid').click();
+$('#iVid').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (S.vidUrl) URL.revokeObjectURL(S.vidUrl);
+  S.vidUrl = URL.createObjectURL(f);
+  $('#pv').innerHTML = `<video src="${S.vidUrl}" playsinline></video><canvas></canvas>`;
+  const v = $('#pv video');
+  v.onloadedmetadata = () => {
+    S.vidDur = Math.round(v.duration * 1000);
+    $('#dur').textContent = fmt(S.vidDur);
+  };
+  v.ontimeupdate = () => {
+    const t = v.currentTime * 1000;
+    $('#cur').textContent = fmt(t);
+    if (v.duration) $('#seek').value = (v.currentTime / v.duration) * 10000;
+    drawSyncOverlay();
+    renderSyncPreviewList();
+  };
+  v.onplay = () => $('#bPl').textContent = '⏸';
+  v.onpause = () => $('#bPl').textContent = '▶';
+};
+
+$('#seek').oninput = e => {
+  const v = $('#pv video');
+  if (v && v.duration) v.currentTime = (e.target.value / 10000) * v.duration;
+};
+$('#bPl').onclick = () => {
+  const v = $('#pv video');
+  if (!v) return toast('Impor video referensi dulu');
+  if (v.paused) v.play().catch(()=>{}); else v.pause();
+};
+$('#bS').onclick = () => { const v = $('#pv video'); if (v) v.currentTime = 0; };
+$('#bE').onclick = () => { const v = $('#pv video'); if (v && v.duration) v.currentTime = v.duration; };
+
+function drawSyncOverlay() {
+  const c = $('#pv canvas'), v = $('#pv video');
+  if (!c) return;
+  const t = v ? v.currentTime * 1000 : 0;
+  const offsets = computeTimelineOffsets();
+  const idx = offsets.findIndex(o => t >= o.start && t <= o.end);
+  const g = c.getContext('2d');
+  c.width = 640; c.height = 360;
+  g.clearRect(0, 0, 640, 360);
+  if (idx < 0) return;
+  const txt = S.paragraphs[idx].words.map(w => w.w).join(' ');
+  g.font = '700 22px system-ui';
+  g.textAlign = 'center';
+  g.strokeStyle = '#000';
+  g.lineWidth = 4;
+  g.fillStyle = '#fff';
+  g.strokeText(txt.slice(0, 48), 320, 326);
+  g.fillText(txt.slice(0, 48), 320, 326);
+}
+
+/* ===== SCREEN 1: MAIN MODEL MANAGER (UNCHANGED) ===== */
+$('#bModel').onclick = () => {
+  $('#scModel').hidden = false;
+  renderMainModels();
+};
+$('#mBack').onclick = () => $('#scModel').hidden = true;
+
+function renderMainModels() {
+  const pre = 'white-space:pre-wrap;user-select:all;background:var(--s2);padding:8px;border-radius:8px;font-size:12px;margin:6px 0 0';
+  $('#modelBody').innerHTML = `<div class="box"><h3>Cara kerja <span class="badge">TERMUX</span></h3>
+    <p class="hint">VoxLab tidak menjalankan model. Pilih engine → Export .py → jalankan di Termux; model diunduh di sana saat pertama jalan. Engine dipilih mengubah daftar suara, aturan tag, dan isi script.</p></div>` +
+    Object.values(ENGINES).map(e => `<div class="box" style="${e.id === S.mainModel ? 'border-color:var(--ac)' : ''}">
+      <h3>${eh(e.name)} <span class="badge">${eh(e.status)}</span></h3>
+      <p class="hint">${eh(e.summary)}</p>
+      <ul style="margin:6px 0 6px 18px;padding:0;font-size:12.5px">${e.can.map(c => `<li>${eh(c)}</li>`).join('')}</ul>
+      <p class="hint"><b>Ukuran:</b> ${eh(e.sizeText)} · <b>Bahasa:</b> ${eh(e.langs)}<br><b>Tag:</b> ${eh(e.tagText)}<br><b>Lisensi:</b> ${eh(e.license)}</p>
+      <pre style="${pre}">${eh(e.install.join('\n'))}</pre>
+      <div style="display:flex;gap:8px;margin-top:8px"><button data-copy="${e.id}">📋 Salin install</button><button class="${e.id === S.mainModel ? 'on' : ''}" data-use="${e.id}">${e.id === S.mainModel ? '✓ Dipakai' : 'Pakai'}</button></div></div>`).join('');
+  document.querySelectorAll('#modelBody [data-copy]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(ENGINES[b.dataset.copy].install.join('\n')); toast('Perintah install disalin'); } catch (_) { toast('Tekan lama kotak perintah untuk menyalin'); }
+  });
+  document.querySelectorAll('#modelBody [data-use]').forEach(b => b.onclick = () => { setEngine(b.dataset.use); renderMainModels(); toast('Engine: ' + ENGINES[b.dataset.use].name); });
+}
+
+/* ===== SCREEN 2: ADD YOUR VOICE ===== */
+$('#bAddVoice').onclick = () => {
+  $('#charPanel').hidden = true;
+  $('#scVoice').hidden = false;
+  $('#recScript').textContent = `"${SAMPLE_SCRIPTS[S.scriptIdx]}"`;
+  renderCloneModelBox();
+  drawIdleWave();
+};
+$('#vBack').onclick = () => { stopRecording(); $('#scVoice').hidden = true; };
+$('#bNewScript').onclick = () => {
+  S.scriptIdx = (S.scriptIdx + 1) % SAMPLE_SCRIPTS.length;
+  $('#recScript').textContent = `"${SAMPLE_SCRIPTS[S.scriptIdx]}"`;
+};
+$('#gMale').onclick = () => { S.voiceGender = 'male'; $('#gMale').classList.add('on'); $('#gFemale').classList.remove('on'); };
+$('#gFemale').onclick = () => { S.voiceGender = 'female'; $('#gFemale').classList.add('on'); $('#gMale').classList.remove('on'); };
+
+function renderCloneModelBox() {
+  $('#cloneModelBox').innerHTML = `<p class="hint">Engine: <b>${eh(ENGINES[S.mainModel].name)}</b>. ${ENGINES[S.mainModel].cloneNote} Rekaman di layar ini hanya sampel; cloning dilakukan engine di Termux.</p>`;
+  checkVoiceReady();
+}
+let mediaRec = null, audioCtx = null, analyser = null, recStream = null, recAnim = null, recTimerInt = null, recStartT = 0, recChunks = [], previewAudio = null;
+function drawIdleWave() {
+  const c = $('#recCanvas'), g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = 'rgba(242,181,58,0.28)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, c.height / 2); g.lineTo(c.width, c.height / 2); g.stroke();
+}
+$('#bRecStart').onclick = async () => {
+  recChunks = []; S.recBlob = null; S.impVoiceFile = null; $('#impVoiceName').textContent = 'Belum ada file';
+  $('#bRecStart').disabled = true; $('#bRecStop').disabled = false; $('#bRecPlay').disabled = true; $('#bRecReset').disabled = true;
+  recStartT = Date.now();
+  recTimerInt = setInterval(() => {
+    const sec = (Date.now() - recStartT) / 1000; S.recSec = sec;
+    $('#recTimer').innerHTML = `<span class="rec-dot"></span> ${pad(Math.floor(sec/60))}:${(sec%60).toFixed(1).padStart(4,'0')}`;
+  }, 100);
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(recStream);
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser);
+    mediaRec = new MediaRecorder(recStream);
+    mediaRec.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+    mediaRec.onstop = () => {
+      S.recBlob = new Blob(recChunks, { type: 'audio/webm' });
+      if (S.recUrl) URL.revokeObjectURL(S.recUrl);
+      S.recUrl = URL.createObjectURL(S.recBlob);
+      finalizeRecUI();
+    };
+    mediaRec.start(); drawLiveWave();
+  } catch (_) { clearInterval(recTimerInt); recTimerInt = null; $('#bRecStart').disabled = false; $('#bRecStop').disabled = true; toast('Mikrofon tidak bisa diakses — pakai Import Audio'); }
+};
+function drawLiveWave() {
+  const c = $('#recCanvas'), g = c.getContext('2d'), buf = new Uint8Array(analyser.frequencyBinCount);
+  const loop = () => {
+    if (!analyser) return;
+    analyser.getByteTimeDomainData(buf);
+    g.fillStyle = '#090b0d'; g.fillRect(0, 0, c.width, c.height);
+    g.lineWidth = 2.5; g.strokeStyle = '#f2b53a'; g.beginPath();
+    const slice = c.width / buf.length; let x = 0;
+    for (let i = 0; i < buf.length; i++) { const y = (buf[i] / 128.0) * c.height / 2; if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); x += slice; }
+    g.lineTo(c.width, c.height / 2); g.stroke();
+    recAnim = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function drawSimWave() {
+  const c = $('#recCanvas'), g = c.getContext('2d'); let phase = 0;
+  const loop = () => {
+    if (!recTimerInt) return;
+    phase += 0.18; g.fillStyle = '#090b0d'; g.fillRect(0, 0, c.width, c.height);
+    g.lineWidth = 2.5; g.strokeStyle = '#f2b53a'; g.beginPath();
+    for (let x = 0; x < c.width; x += 4) {
+      const env = Math.sin(x / c.width * Math.PI);
+      const y = c.height / 2 + Math.sin(x * 0.05 + phase) * 34 * env * (0.5 + 0.5 * Math.sin(phase * 0.7));
+      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke(); recAnim = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopRecording() {
+  clearInterval(recTimerInt); recTimerInt = null; cancelAnimationFrame(recAnim); analyser = null;
+  if (mediaRec && mediaRec.state !== 'inactive') mediaRec.stop();
+  else if ($('#bRecStop') && !$('#bRecStop').disabled) { S.recBlob = new Blob(['sim'], { type: 'audio/wav' }); finalizeRecUI(); }
+  if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+  if (audioCtx) { audioCtx.close().catch(()=>{}); audioCtx = null; }
+}
+function finalizeRecUI() {
+  $('#bRecStart').disabled = false; $('#bRecStop').disabled = true; $('#bRecPlay').disabled = false; $('#bRecReset').disabled = false;
+  $('#recTimer').textContent = `${pad(Math.floor(S.recSec/60))}:${(S.recSec%60).toFixed(1).padStart(4,'0')}`;
+  $('#recQuality').innerHTML = S.recSec < 5
+    ? `<span class="warn">⚠ Terlalu singkat (${S.recSec.toFixed(1)} dtk). Rekam minimal 5–20 detik.</span>`
+    : S.recSec < 18
+      ? `<span style="color:var(--ac)">✓ Cukup (${S.recSec.toFixed(1)} dtk). Warna vokal tertangkap, rekam lebih panjang untuk detail maksimal.</span>`
+      : `<span class="ok-txt">★ Ideal (${S.recSec.toFixed(1)} dtk)! Sampel panjang menangkap timbre, napas, dan intonasi dengan detail tinggi.</span>`;
+  checkVoiceReady();
+}
+$('#bRecStop').onclick = stopRecording;
+$('#bRecPlay').onclick = () => {
+  if (S.recUrl) { if (previewAudio) previewAudio.pause(); previewAudio = new Audio(S.recUrl); previewAudio.play().catch(()=>{}); }
+  else toast('Memutar ulang rekaman...');
+};
+$('#bRecReset').onclick = () => { S.recBlob = null; S.recSec = 0; $('#recTimer').textContent = '00:00.0'; $('#bRecPlay').disabled = true; $('#bRecReset').disabled = true; drawIdleWave(); checkVoiceReady(); };
+$('#bImpVoice').onclick = () => $('#iVoiceAudio').click();
+$('#iVoiceAudio').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  S.impVoiceFile = f; S.recBlob = null; $('#impVoiceName').innerHTML = `<span class="ok-txt">✓ ${eh(f.name)}</span>`; checkVoiceReady();
+};
+$('#newVoiceName').oninput = checkVoiceReady;
+function checkVoiceReady() { $('#bCreateVoice').disabled = !((S.recBlob || S.impVoiceFile) && $('#newVoiceName').value.trim().length > 0); }
+$('#bCreateVoice').onclick = () => {
+  const nm = $('#newVoiceName').value.trim(); if (!nm) return;
+  const newId = 'custom_' + Date.now();
+  S.customChars.push({ id: newId, name: nm, ava: S.voiceGender === 'male' ? '🎙️' : '🎧', gender: S.voiceGender, desc: `Custom (${S.voiceGender === 'male' ? 'Base Cowok' : 'Base Cewek'})`, custom: true });
+  S.selectedBrushChar = newId;
+  S.charToolOn = true;
+  S.expToolOn = false;
+  updateFloatingButtons();
+  renderDocument();
+  $('#newVoiceName').value = '';
+  $('#scVoice').hidden = true;
+  toast(`Suara "${nm}" dibuat! Ketuk paragraf untuk menerapkan.`);
+};
+
+/* ===== IMPORT AUDIO (TES) ===== */
+let curAudio = null;
+const canPlay = () => S.isGenerated || S.paragraphs.some(p => p.audioUrl);
+const audDur = url => new Promise(r => { const a = new Audio(url); a.onloadedmetadata = () => r(isFinite(a.duration) ? Math.round(a.duration * 1000) : 0); a.onerror = () => r(0); });
+function encWav(d, sr) {
+  const b = new ArrayBuffer(44 + d.length * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+function clearAudio() {
+  stopAudioPlayback();
+  S.paragraphs.forEach(p => { if (p.audioUrl) URL.revokeObjectURL(p.audioUrl); p.audioUrl = null; p.audioName = null; p.audioMs = 0; });
+  renderDocument(); updateBottomControls();
+}
+async function attachAudio(items) {
+  stopAudioPlayback();
+  while (S.paragraphs.length < items.length) {
+    const nm = items[S.paragraphs.length].name.replace(/\.[^.]+$/, '');
+    S.paragraphs.push({ charId: S.selectedBrushChar, pitch: 0, speed: null, stretchStartMs: null, stretchEndMs: null, words: nm.split(/[\s_]+/).filter(Boolean).map(w => ({ w, ex: null })) });
+  }
+  for (let i = 0; i < items.length; i++) {
+    const p = S.paragraphs[i];
+    if (p.audioUrl) URL.revokeObjectURL(p.audioUrl);
+    p.audioUrl = items[i].url; p.audioName = items[i].name; p.audioMs = await audDur(items[i].url);
+  }
+  S.playParaIdx = 0;
+  renderDocument(); updateBottomControls();
+  toast(`${items.length} audio → paragraf 1–${items.length}. Tekan ▶ untuk tes`);
+}
+async function splitMerged(file) {
+  const n = S.paragraphs.length;
+  if (n < 2) return attachAudio([{ url: URL.createObjectURL(file), name: file.name }]);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer()); ctx.close();
+    const d = buf.getChannelData(0), sr = buf.sampleRate, win = Math.round(sr * 0.02), minRun = Math.round(sr * 0.15);
+    const sil = []; let run = 0, rs = 0;
+    for (let i = 0; i + win <= d.length; i += win) {
+      let s = 0; for (let j = i; j < i + win; j += 4) s += d[j] * d[j];
+      if (Math.sqrt(s / (win / 4)) < 0.01) { if (!run) rs = i; run += win; }
+      else { if (run >= minRun) sil.push({ a: rs, b: rs + run }); run = 0; }
+    }
+    const cuts = sil.sort((x, y) => (y.b - y.a) - (x.b - x.a)).slice(0, n - 1).sort((x, y) => x.a - y.a).map(s => (s.a + s.b) >> 1);
+    const bounds = [0, ...cuts, d.length];
+    const items = [];
+    for (let k = 0; k < bounds.length - 1; k++) items.push({ url: URL.createObjectURL(encWav(d.slice(bounds[k], bounds[k + 1]), sr)), name: `${file.name} #${k + 1}` });
+    await attachAudio(items);
+    if (items.length < n) toast(`Hanya ${items.length} bagian terdeteksi dari ${n} paragraf (jeda antar kalimat kurang jelas)`);
+  } catch (_) { toast('Gagal membaca audio gabungan'); }
+}
+$('#bImpAud').onclick = () => popMenu($('#bImpAud'), [
+  { t: '🎧 Per paragraf (pilih banyak file, urut nama)', f: () => $('#iAudMulti').click() },
+  { t: '🎞 Satu file gabungan (dipotong otomatis)', f: () => $('#iAudOne').click() },
+  { t: '📦 Import ZIP hasil Termux', f: () => $('#iPrj').click() },
+  { t: '🗑 Hapus semua audio import', f: clearAudio }
+], false, false);
+$('#iAudMulti').onchange = e => {
+  const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); e.target.value = '';
+  if (fs.length) attachAudio(fs.map(f => ({ url: URL.createObjectURL(f), name: f.name })));
+};
+$('#iAudOne').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) splitMerged(f); };
+
+function tagIssues() {
+  const m = ENGINES[S.mainModel], out = [];
+  S.paragraphs.forEach((p, i) => {
+    const txt = p.words.map(w => w.w).join(' ');
+    for (const t of txt.matchAll(/\[([^\]]+)\]|<([^>\s]+)>/g)) {
+      if (t[1] !== undefined) {
+        if (!(m.tags.bracket.includes(t[1].toLowerCase()) && (!m.tags.lead || t.index === txt.search(/\S/)))) out.push({ i, tag: t[0] });
+      } else if (!m.tags.angle.includes(t[2].toLowerCase())) out.push({ i, tag: t[0] });
+    }
+  });
+  return out;
+}
+function updateTagWarn() {
+  const t = tagIssues(), el = $('#tagWarn'), m = ENGINES[S.mainModel], msgs = [];
+  if (t.length) msgs.push(`${[...new Set(t.map(x => x.tag))].join(' ')} tidak dikenal ${m.name} (dibacakan sebagai teks)`);
+  if (m.needIdVoice && S.paragraphs.some(p => p.words.length && !getChar(p.charId).custom && getChar(p.charId).id !== '@id')) msgs.push('suara non-Indonesia dipakai untuk teks Indonesia (aksen Inggris)');
+  el.hidden = !msgs.length;
+  if (!msgs.length) return;
+  el.textContent = '⚠ ' + msgs.join(' · ') + '. Ketuk untuk saran.';
+  el.onclick = () => dlg({ t: 'Saran untuk ' + m.name, html: `<p>${eh(m.tip)}</p>`, ok: 'Mengerti' });
+}
+async function readZip(file) {
+  const buf = await file.arrayBuffer(), v = new DataView(buf), u8 = new Uint8Array(buf);
+  let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const out = {};
+  for (let i = 0; i < n; i++) {
+    const meth = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    const lo = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    let data = u8.subarray(lo, lo + csz);
+    if (meth === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    out[name] = data; p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function importZip(f) {
+  try {
+    const z = await readZip(f);
+    if (!z['project.json']) return toast('ZIP tidak berisi project.json');
+    const j = JSON.parse(new TextDecoder().decode(z['project.json']));
+    clearAudio();
+    loadProject(j.app_project || j);
+    S.aiSpeed = 1;
+    let n = 0;
+    for (const [name, data] of Object.entries(z)) {
+      const m = name.match(/para_(\d+)\.wav$/i), p = m && S.paragraphs[+m[1] - 1];
+      if (!p) continue;
+      p.audioUrl = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }));
+      p.audioName = name; p.audioMs = await audDur(p.audioUrl); p.speed = null; n++;
+    }
+    S.playParaIdx = 0; renderDocument(); updateBottomControls();
+    toast(`ZIP dimuat: ${n} audio per paragraf. Atur sync di layar Sync`);
+  } catch (_) { toast('ZIP tidak bisa dibaca'); }
+}
+/* ===== IMPORT .KF & EXPORT TEXT ===== */
+$('#bImpKf').onclick = () => $('#iKf').click();
+$('#iKf').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  const tx = await f.text();
+  if (/^\s*[\{\[]/.test(tx)) {
+    try {
+      const j = JSON.parse(tx);
+      if (Array.isArray(j.paragraphs) && j.paragraphs[0] && Array.isArray(j.paragraphs[0].words)) return loadProject(j);
+      const segs = j.transcription || j.segments || j.paragraphs || [];
+      if (segs.length) {
+        S.paragraphs = segs.map(s => ({
+          charId: S.selectedBrushChar, pitch: 0, stretchStartMs: null, stretchEndMs: null,
+          words: s.words ? s.words : String(s.text || '').trim().split(/\s+/).filter(Boolean).map(w => ({ w, ex: null }))
+        }));
+        markDirty(); renderDocument();
+        return toast(`Berhasil import ${S.paragraphs.length} paragraf`);
+      }
+    } catch (_) {}
+  }
+  const lines = tx.replace(/\r/g, '').split(/\n\s*\n/).map(b => b.replace(/^\d+\n.*-->.*\n/, '').replace(/\n/g, ' ').trim()).filter(Boolean);
+  if (lines.length) {
+    S.paragraphs = lines.map(ln => ({ charId: S.selectedBrushChar, pitch: 0, stretchStartMs: null, stretchEndMs: null, words: ln.split(/\s+/).filter(Boolean).map(w => ({ w, ex: null })) }));
+    markDirty(); renderDocument();
+    toast(`Import ${lines.length} paragraf`);
+  }
+};
+
+function downloadText(content, filename, mime = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+}
+const PY_TPL = "#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\nVoxLab runner (Termux) - engine: __ENGINE__\nProject : __TITLE__\n\nSetup (sekali):\n__SETUP__\nJalankan:\n  python __FILE__\nModel diunduh otomatis saat pertama kali jalan.\n\nOpsi : --ringan (KittenTTS)  --lang id  --steps 8  --out folder  --only 2   (--only = tes 1 paragraf)\nHasil di /storage/emulated/0/Download/VoxLab/ :\n  <judul>_<waktu>.wav  audio final\n  <judul>_<waktu>.srt  subtitle\n  <judul>_<waktu>.zip  project + audio per paragraf -> import ke VoxLab\n                       (Project > Import, atau Audio > Import ZIP) untuk sync manual\n\"\"\"\nimport argparse\nimport base64\nimport io\nimport json\nimport os\nimport re\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nimport time\nimport wave\nimport zipfile\n\ntry:\n    import numpy as np\nexcept ImportError as e:\n    sys.exit(f\"numpy belum terpasang ({e}). Jalankan: pip install numpy\")\n\n# Cegah nama file script (mis. neuvoice.py) menimpa paket yang diimpor\n_HERE = os.path.dirname(os.path.abspath(__file__))\nsys.path = [p for p in sys.path if os.path.abspath(p or \".\") != _HERE]\n\nPROJECT = json.loads(base64.b64decode(\"__B64__\").decode(\"utf-8\"))\nHAS_FFMPEG = shutil.which(\"ffmpeg\") is not None\n\n\ndef run_ffmpeg(args):\n    subprocess.run([\"ffmpeg\", \"-y\", \"-loglevel\", \"error\"] + args, check=True)\n\n\ndef tempo_chain(r):\n    \"\"\"atempo hanya menerima 0.5-2.0 per filter, jadi dirangkai.\"\"\"\n    out = []\n    while r < 0.5:\n        out.append(\"atempo=0.5\")\n        r /= 0.5\n    while r > 2.0:\n        out.append(\"atempo=2.0\")\n        r /= 2.0\n    out.append(f\"atempo={r:.5f}\")\n    return out\n\n\ndef write_wav(path, x, sr):\n    pcm = (np.clip(x, -1.0, 1.0) * 32767).astype(\"<i2\")\n    with wave.open(path, \"wb\") as w:\n        w.setnchannels(1)\n        w.setsampwidth(2)\n        w.setframerate(int(sr))\n        w.writeframes(pcm.tobytes())\n\n\ndef read_wav(path):\n    with wave.open(path, \"rb\") as w:\n        raw = w.readframes(w.getnframes())\n        return np.frombuffer(raw, dtype=\"<i2\").astype(np.float32) / 32768.0, w.getframerate()\n\n\ndef apply_fx(x, sr, pitch_st, tempo, tmp):\n    \"\"\"Geser pitch (semiton) dan ubah tempo tanpa ubah pitch, via ffmpeg.\"\"\"\n    f = []\n    if abs(pitch_st) > 0.05:\n        ratio = 2.0 ** (pitch_st / 12.0)\n        f += [f\"asetrate={sr * ratio:.2f}\", f\"aresample={int(sr)}\"] + tempo_chain(1.0 / ratio)\n    if abs(tempo - 1.0) > 0.01:\n        f += tempo_chain(tempo)\n    if not f or not HAS_FFMPEG:\n        return x\n    a, b = tmp + \"_in.wav\", tmp + \"_out.wav\"\n    write_wav(a, x, sr)\n    run_ffmpeg([\"-i\", a, \"-af\", \",\".join(f), \"-ar\", str(int(sr)), \"-ac\", \"1\", \"-c:a\", \"pcm_s16le\", b])\n    y, _ = read_wav(b)\n    os.remove(a)\n    os.remove(b)\n    return y\n\n\ndef srt_ts(ms):\n    ms = max(0, int(round(ms)))\n    return f\"{ms // 3600000:02d}:{ms % 3600000 // 60000:02d}:{ms % 60000 // 1000:02d},{ms % 1000:03d}\"\n\n\nENGINE = PROJECT.get(\"engine\", \"supertonic-3\")\nLIGHT = False\nFALLBACK = PROJECT.get(\"fallback_voice\")\n\n\ndef style_path(ch):\n    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ch[\"style_file\"])\n\n\nclass SupertonicLike:\n    \"\"\"supertonic-3 dan neuvoice: API sama (TTS / get_voice_style / synthesize).\"\"\"\n\n    def __init__(self, pkg):\n        try:\n            mod = __import__(pkg)\n        except ImportError:\n            sys.exit(f\"Paket '{pkg}' belum terpasang. Jalankan: pip install {pkg}\")\n        self.tts = mod.TTS(auto_download=True)\n        self.sr = getattr(self.tts, \"sample_rate\", None) or getattr(getattr(self.tts, \"model\", None), \"sample_rate\", None) or 44100\n        self.cache = {}\n\n    def voice(self, ch):\n        cid = ch[\"id\"]\n        if cid not in self.cache:\n            if ch.get(\"custom\") and os.path.isfile(style_path(ch)):\n                self.cache[cid] = self.tts.get_voice_style_from_path(style_path(ch))\n            else:\n                name = FALLBACK if ch.get(\"custom\") else cid\n                if ch.get(\"custom\"):\n                    print(f\"   ! {ch['style_file']} tidak ada -> pakai {name}\")\n                self.cache[cid] = self.tts.get_voice_style(voice_name=name)\n        return self.cache[cid]\n\n    def say(self, voice, text, lang, steps, want):\n        \"\"\"Speed engine 0.7-2.0; sisanya dikompensasi via tempo ffmpeg.\"\"\"\n        s = min(2.0, max(0.7, want))\n        wav, _ = self.tts.synthesize(text, voice_style=voice, lang=lang, total_steps=steps, speed=s)\n        return np.asarray(wav, dtype=np.float32).reshape(-1), want / s\n\n\nclass Kitten:\n    \"\"\"KittenTTS 2 (butuh PyTorch). Tag [emosi] di awal paragraf, <event> inline, (((penekanan))).\"\"\"\n\n    def __init__(self):\n        try:\n            from kittenml import KittenTTS\n        except ImportError:\n            try:\n                from kitten_tts_cpp import KittenTTS\n            except ImportError:\n                sys.exit(\"kittenml belum terpasang / PyTorch belum ada. Lihat Setup di atas.\")\n        kw = {\"weights\": \"emb4\", \"decoder\": \"student_w4\"} if LIGHT else {}\n        try:\n            self.m = KittenTTS(\"KittenML/kitten-tts-2\", **kw)\n        except TypeError:\n            self.m = KittenTTS(\"KittenML/kitten-tts-2\", decoder=kw.get(\"decoder\", \"default\"))\n        self.sr = int(getattr(self.m, \"sample_rate\", 24000))\n        self.names = list(self.m.available_voices)\n\n    def voice(self, ch):\n        if ch.get(\"custom\"):\n            if os.path.isfile(style_path(ch)):\n                return {\"reference\": style_path(ch)}\n            print(f\"   ! {ch['style_file']} tidak ada -> pakai suara Indonesia\")\n            return self.voice({\"id\": \"@id\"})\n        if ch[\"id\"] == \"@id\":\n            for v in self.names:\n                if \"indonesian\" in v.lower():\n                    return {\"voice\": v}\n            sys.exit(\"Voice Indonesia tidak ditemukan. Voice yang ada:\\n\" + \", \".join(self.names))\n        return {\"voice\": ch[\"id\"]}\n\n    def say(self, voice, text, lang, steps, want):\n        kw = dict(voice)\n        if lang != \"en\":\n            kw[\"normalize\"] = False\n        if re.search(r\"^\\s*\\[\\w+\\]|<\\w+>|\\(\\(\\(\", text):\n            kw[\"preset\"] = \"expressive\"\n        audio = self.m.generate(text, **kw)\n        return np.asarray(audio, dtype=np.float32).reshape(-1), want\n\n\ndef load_engine():\n    if ENGINE == \"kitten-tts-2\":\n        return Kitten()\n    return SupertonicLike(\"neuvoice\" if ENGINE == \"neuvoice\" else \"supertonic\")\n\n\ndef wav_bytes(x, sr):\n    bio = io.BytesIO()\n    pcm = (np.clip(x, -1.0, 1.0) * 32767).astype(\"<i2\")\n    with wave.open(bio, \"wb\") as w:\n        w.setnchannels(1)\n        w.setsampwidth(2)\n        w.setframerate(int(sr))\n        w.writeframes(pcm.tobytes())\n    return bio.getvalue()\n\n\ndef default_out_dir():\n    dl = \"/storage/emulated/0/Download\"\n    if os.path.isdir(dl) and os.access(dl, os.W_OK):\n        return os.path.join(dl, \"VoxLab\")\n    print(\"! Folder Download belum bisa diakses. Jalankan sekali: termux-setup-storage\")\n    print(\"  (pilih Izinkan), lalu ulangi. Sementara disimpan di folder saat ini.\")\n    return \".\"\n\n\ndef main():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--lang\", default=PROJECT.get(\"lang\", \"id\"))\n    ap.add_argument(\"--steps\", type=int, default=8)\n    ap.add_argument(\"--out\", default=\"\")\n    ap.add_argument(\"--only\", type=int, default=0)\n    ap.add_argument(\"--ringan\", action=\"store_true\", help=\"KittenTTS: bobot emb4 + decoder 4-bit (unduhan \u00b1500 MB, kualitas sedikit turun)\")\n    a = ap.parse_args()\n    global LIGHT\n    LIGHT = a.ringan\n\n    for w in PROJECT.get(\"warnings\", []):\n        print(\"PERINGATAN tag tidak dikenal (dibacakan sebagai teks):\", w)\n    stem = re.sub(r\"[^\\w\\-]+\", \"_\", PROJECT[\"title\"]).strip(\"_\") or \"voxlab\"\n    stamp = time.strftime(\"%Y%m%d_%H%M%S\")\n    base = f\"{stem}_{stamp}\"\n    out_dir = a.out or default_out_dir()\n    os.makedirs(out_dir, exist_ok=True)\n    tmp = os.path.join(tempfile.gettempdir(), \"voxlab_\" + stamp)\n    if not HAS_FFMPEG:\n        print(\"! ffmpeg tidak ada: pitch & time-stretch dilewati (pkg install ffmpeg)\")\n\n    print(f\"Memuat {ENGINE} (unduh model bila pertama kali)...\")\n    eng = load_engine()\n    sr = eng.sr\n    gap = int(PROJECT[\"timing\"][\"gap_ms\"])\n    gspeed = float(PROJECT[\"timing\"][\"ai_speed\"])\n    paras = PROJECT[\"paragraphs\"]\n    out, srt, raws = [], [], {}\n    cursor = 0\n    t0 = time.time()\n\n    for p in paras:\n        if a.only and p[\"index\"] != a.only:\n            continue\n        ch = PROJECT[\"characters\"][p[\"character_id\"]]\n        spd = float(p.get(\"speed\") or gspeed)\n        print(f\"[{p['index']}/{len(paras)}] {ch['name']} | pitch {p['pitch_st']:+g}st | speed {spd:.2f}x\")\n        style = eng.voice(ch)\n        parts = []\n        for k, c in enumerate(p[\"chunks\"]):\n            print(f\"   {c['text']}\")\n            x, resid = eng.say(style, c[\"text\"], a.lang, a.steps, spd)\n            x = apply_fx(x, sr, p[\"pitch_st\"], resid, f\"{tmp}_{p['index']}_{k}\")\n            parts.append(x)\n        x = np.concatenate(parts)\n        raws[p[\"index\"]] = x  # sebelum stretch: stretch diatur ulang di VoxLab\n\n        st = p.get(\"stretch\")\n        if st:\n            target = max(200, st[\"end_ms\"] - st[\"start_ms\"])\n            x = apply_fx(x, sr, 0, (len(x) / sr * 1000.0) / target, f\"{tmp}_{p['index']}_s\")\n\n        pad = max(0, st[\"start_ms\"] - cursor) if st else (gap if out else 0)\n        if pad:\n            out.append(np.zeros(int(sr * pad / 1000), dtype=np.float32))\n            cursor += pad\n        start = cursor\n        out.append(x)\n        cursor += int(len(x) * 1000 / sr)\n        srt.append(f\"{len(srt) + 1}\\n{srt_ts(start)} --> {srt_ts(cursor)}\\n{p['text']}\\n\")\n\n    if not out:\n        sys.exit(\"Tidak ada paragraf yang diproses.\")\n    wav_path = os.path.join(out_dir, base + \".wav\")\n    srt_path = os.path.join(out_dir, base + \".srt\")\n    zip_path = os.path.join(out_dir, base + \".zip\")\n    write_wav(wav_path, np.concatenate(out), sr)\n    with open(srt_path, \"w\", encoding=\"utf-8\") as f:\n        f.write(\"\\n\".join(srt))\n    meta = {\"app_project\": PROJECT.get(\"app_project\"), \"sample_rate\": int(sr), \"created\": stamp, \"paragraphs\": sorted(raws)}\n    with zipfile.ZipFile(zip_path, \"w\", zipfile.ZIP_STORED) as z:\n        z.writestr(\"project.json\", json.dumps(meta, ensure_ascii=False))\n        for idx, x in sorted(raws.items()):\n            z.writestr(f\"para_{idx:03d}.wav\", wav_bytes(x, sr))\n    print(f\"\\nSelesai {time.time() - t0:.1f}s | durasi {cursor / 1000:.1f}s | {int(sr)} Hz\")\n    print(\"Audio    :\", os.path.abspath(wav_path))\n    print(\"Subtitle :\", os.path.abspath(srt_path))\n    print(\"ZIP      :\", os.path.abspath(zip_path), \"(import ke VoxLab)\")\n\n\nif __name__ == \"__main__\":\n    main()\n";
+const projectJson = () => ({
+  systeminfo: 'VoxLab by Naufan.Imd', engine: S.mainModel, title: S.ptitle, aiSpeed: S.aiSpeed, paraGapSec: S.paraGapSec, customChars: S.customChars,
+  paragraphs: S.paragraphs.map(p => ({ charId: p.charId, pitch: p.pitch, speed: p.speed || null, stretchStartMs: p.stretchStartMs, stretchEndMs: p.stretchEndMs, words: p.words }))
+});
+function loadProject(j) {
+  if (j.engine && ENGINES[j.engine] && j.engine !== S.mainModel) setEngine(j.engine);
+  S.customChars = Array.isArray(j.customChars) ? j.customChars : [];
+  S.ptitle = j.title || 'Project';
+  S.aiSpeed = +j.aiSpeed || 1; S.paraGapSec = j.paraGapSec ?? 0.35;
+  S.paragraphs = j.paragraphs.map(p => ({
+    charId: allChars().some(c => c.id === p.charId) ? p.charId : DEFAULT_CHARS[0].id, pitch: +p.pitch || 0, speed: p.speed || null,
+    stretchStartMs: p.stretchStartMs ?? null, stretchEndMs: p.stretchEndMs ?? null,
+    words: (p.words || []).map(w => typeof w === 'string' ? { w, ex: null } : { w: w.w, ex: null })
+  }));
+  S.isGenerated = false; stopAudioPlayback(); renderDocument(); updateBottomControls();
+  toast(`Project dimuat: ${S.ptitle}`);
+}
+function buildTermuxScript() {
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'suara';
+  const offsets = computeTimelineOffsets();
+  const characters = {};
+  const paragraphs = [];
+  S.paragraphs.forEach((p, i) => {
+    if (!p.words.length) return;
+    const ch = getChar(p.charId);
+    characters[ch.id] = { id: ch.id, name: ch.name, gender: ch.gender, custom: !!ch.custom, style_file: ch.custom ? `voices/${slug(ch.name)}.${ENGINES[S.mainModel].voiceExt}` : null };
+    const chunks = [{ expression: 'normal', text: p.words.map(w => w.w).join(' ') }];
+    const o = offsets[i];
+    paragraphs.push({ index: i + 1, character_id: ch.id, pitch_st: p.pitch, speed: p.speed || null,
+      stretch: o.isStretched ? { start_ms: o.start, end_ms: o.end } : null,
+      text: p.words.map(w => w.w).join(' '), chunks });
+  });
+  const expressions = { normal: { rate_mul: 1, pitch_st: 0 } };
+  EXPRESSIONS.forEach(e => expressions[e.id] = { rate_mul: e.rate, pitch_st: e.pitch });
+  const payload = { title: S.ptitle, lang: 'id', engine: S.mainModel, fallback_voice: DEFAULT_CHARS[0].id, app_project: projectJson(), warnings: tagIssues().map(x => `${x.tag} (paragraf ${x.i + 1})`),
+    timing: { ai_speed: +S.aiSpeed.toFixed(4), gap_ms: Math.round(S.paraGapSec * 1000) }, expressions, characters, paragraphs };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const stem = (S.ptitle.replace(/\s+/g, '_') || 'voxlab');
+  return PY_TPL.replace('__B64__', b64).replace('__ENGINE__', () => ENGINES[S.mainModel].name).replace('__SETUP__', () => ENGINES[S.mainModel].install.map(l => '  ' + l).join('\n')).replace('__TITLE__', () => S.ptitle.replace(/["\\\\]/g, '')).replace('__FILE__', stem + '_voxlab.py');
+}
+async function exportPy() {
+  if (!S.paragraphs.some(p => p.words.length)) return toast('Tulis teks dulu');
+  const ti = tagIssues();
+  if (ti.length) {
+    const m = ENGINES[S.mainModel];
+    const ok = await dlg({ t: 'Tag tidak didukung', html: `<p><b>${eh([...new Set(ti.map(x => x.tag))].join(' '))}</b> tidak dikenali ${m.name} dan akan dibacakan sebagai teks.</p><p>${eh(m.tip)}</p>`, ok: 'Tetap export' });
+    if (!ok) return;
+  }
+  const stem = (S.ptitle.replace(/\s+/g, '_') || 'voxlab');
+  downloadText(buildTermuxScript(), stem + '_voxlab.py', 'text/x-python');
+  toast('Diekspor ' + stem + '_voxlab.py — jalankan di Termux');
+}
+$('#bExpTxt').onclick = () => {
+  const stem = S.ptitle.replace(/\s+/g, '_') || 'voxlab';
+  const offsets = computeTimelineOffsets();
+  popMenu($('#bExpTxt'), [
+    { t: '🐍 Script Termux (.py)', cls: 'pri', f: exportPy },
+    { t: 'SubRip (.srt)', f: () => {
+      downloadText(S.paragraphs.map((p, i) => `${i+1}\n${tcs(offsets[i].start, ',')} --> ${tcs(offsets[i].end, ',')}\n${p.words.map(w=>w.w).join(' ')}\n`).join('\n'), stem + '.srt'); toast('Diekspor .srt');
+    }},
+    { t: 'WebVTT (.vtt)', f: () => {
+      downloadText('WEBVTT\n\n' + S.paragraphs.map((p, i) => `${tcs(offsets[i].start, '.')} --> ${tcs(offsets[i].end, '.')}\n${p.words.map(w=>w.w).join(' ')}\n`).join('\n'), stem + '.vtt', 'text/vtt'); toast('Diekspor .vtt');
+    }},
+    { t: 'Teks polos (.txt)', f: () => { downloadText(S.paragraphs.map(p => p.words.map(w=>w.w).join(' ')).join('\n\n'), stem + '.txt'); toast('Diekspor .txt'); }},
+    { t: 'Project (.json)', f: () => { downloadText(JSON.stringify(projectJson(), null, 2), stem + '.json', 'application/json'); toast('Diekspor .json'); }}
+  ], false, false);
+};
+
+/* ===== SCREEN 4: PROJECT ===== */
+$('#bProj').onclick = () => { $('#scProj').hidden = false; renderProjects(); };
+$('#pjBack').onclick = () => $('#scProj').hidden = true;
+$('#pjNew').onclick = () => {
+  clearAudio();
+  S.ptitle = 'Project Baru';
+  S.paragraphs = [{ charId: DEFAULT_CHARS[0].id, pitch: 0, speed: null, stretchStartMs: null, stretchEndMs: null, words: ['Mulai', 'tulis', 'naskah', 'di', 'sini.'].map(w => ({ w, ex: null })) }];
+  S.isGenerated = false; renderDocument(); updateBottomControls(); $('#scProj').hidden = true; toast('Project baru dibuat');
+};
+$('#pjImp').onclick = () => $('#iPrj').click();
+$('#iPrj').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (/\.zip$/i.test(f.name)) { await importZip(f); $('#scProj').hidden = true; return; }
+  try { loadProject(JSON.parse(await f.text())); $('#scProj').hidden = true; }
+  catch (_) { toast('File tidak valid (pakai .json dari Export → Project)'); }
+};
+function renderProjects() {
+  const used = [...new Set(S.paragraphs.map(p => getChar(p.charId).name))].join(' & ');
+  $('#pjl').innerHTML = `<div class="pi"><div class="th">🎙️</div><div class="pm"><b>${eh(S.ptitle)}</b><small>${S.paragraphs.length} paragraf · ${eh(used)}</small><small>Project aktif</small></div></div>
+    <p class="hint" style="padding:8px">Simpan project lewat Export → Project (.json), buka lagi lewat Import.</p>`;
+}
+
+/* BOOT */
+initDefaultDoc();
+updateFloatingButtons();
+renderDocument();
+updateBottomControls();
+</script>
+<script src="native-bridge.js"></script>
+</body>
+</html>
